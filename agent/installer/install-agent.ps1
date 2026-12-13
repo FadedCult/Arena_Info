@@ -1,0 +1,139 @@
+param(
+    [Parameter(Mandatory = $true)][string]$Server,
+    [Parameter(Mandatory = $true)][string]$Key,
+    [string]$InstallDir = "$env:ProgramData\ArenaInfo\Agent",
+    [string]$Name = "",
+    [switch]$NoSetup
+)
+
+$ErrorActionPreference = "Stop"
+$Server = $Server.TrimEnd("/")
+$TaskName = "ArenaInfoAgent"
+$LogFile = Join-Path $env:ProgramData "ArenaInfo\install.log"
+
+function Write-Log([string]$Message) {
+    $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Message"
+    Write-Host $line
+    try {
+        New-Item -ItemType Directory -Force -Path (Split-Path $LogFile) | Out-Null
+        Add-Content -Path $LogFile -Value $line -Encoding UTF8
+    } catch {}
+}
+
+function Test-Admin {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+if (-not (Test-Admin)) {
+    throw "Установка агента требует прав администратора. Запустите PowerShell от имени администратора."
+}
+
+Write-Log "Arena Info agent installation started"
+Write-Log "Server: $Server"
+Write-Log "InstallDir: $InstallDir"
+
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $LogFile) | Out-Null
+
+$exePath = Join-Path $InstallDir "ArenaAgent.exe"
+$downloaded = $false
+
+try {
+    Write-Log "Downloading ArenaAgent.exe"
+    Invoke-WebRequest -UseBasicParsing -Uri "$Server/install/agent.exe" -OutFile $exePath -TimeoutSec 60
+    if (Test-Path $exePath) {
+        $bytes = [System.IO.File]::ReadAllBytes($exePath)
+        $downloaded = $bytes.Length -gt 1024 -and $bytes[0] -eq 0x4D -and $bytes[1] -eq 0x5A
+    }
+} catch {
+    Write-Log "EXE download failed: $($_.Exception.Message)"
+    $downloaded = $false
+}
+
+if (-not $downloaded) {
+    if (Test-Path $exePath) { Remove-Item -Force $exePath -ErrorAction SilentlyContinue }
+    Write-Log "Falling back to source package"
+    $zipPath = Join-Path $env:TEMP "arena-agent.zip"
+    Invoke-WebRequest -UseBasicParsing -Uri "$Server/install/agent.zip" -OutFile $zipPath -TimeoutSec 60
+    $extractDir = Join-Path $InstallDir "source"
+    if (Test-Path $extractDir) { Remove-Item -Recurse -Force $extractDir }
+    Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+    Remove-Item -Force $zipPath -ErrorAction SilentlyContinue
+    $foundExe = Get-ChildItem -Path $extractDir -Recurse -Filter "ArenaAgent.exe" | Select-Object -First 1
+    if ($foundExe) {
+        Copy-Item $foundExe.FullName $exePath -Force
+        $downloaded = $true
+    }
+}
+if (-not $downloaded -and (Test-Path $exePath)) {
+    Remove-Item -Force $exePath -ErrorAction SilentlyContinue
+}
+
+$runTarget = $exePath
+$runArgs = ""
+if (-not (Test-Path $exePath)) {
+    $python = Get-Command python.exe -ErrorAction SilentlyContinue
+    if (-not $python) { $python = Get-Command py.exe -ErrorAction SilentlyContinue }
+    if (-not $python) {
+        throw "ArenaAgent.exe не найден на сервере, а Python не установлен. Соберите агент командой agent\build.ps1 или установите Python 3.11+."
+    }
+    $sourceDir = Join-Path $InstallDir "source\agent"
+    if (-not (Test-Path $sourceDir)) { $sourceDir = Join-Path $InstallDir "source" }
+    $requirements = Join-Path $sourceDir "requirements.txt"
+    if (Test-Path $requirements) {
+        Write-Log "Installing Python dependencies"
+        try {
+            & $python.Source -m pip install --disable-pip-version-check -r $requirements | Out-Null
+        } catch {
+            Write-Log "pip install skipped: $($_.Exception.Message)"
+        }
+    }
+    $launcher = Join-Path $InstallDir "run-agent.cmd"
+    $pythonExe = $python.Source
+    @"
+@echo off
+cd /d "$sourceDir"
+"$pythonExe" -m arena_agent %*
+"@ | Set-Content -Path $launcher -Encoding ASCII
+    $runTarget = $launcher
+}
+
+$bootstrap = @{
+    server = $Server
+    key = $Key
+    name = $Name
+    first_run_done = $false
+} | ConvertTo-Json
+Set-Content -Path (Join-Path $InstallDir "bootstrap.json") -Value $bootstrap -Encoding UTF8
+
+# Only SYSTEM, Administrators and the interactive user may touch the agent files.
+try {
+    & icacls.exe $InstallDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "$($env:USERDOMAIN)\$($env:USERNAME):(OI)(CI)M" | Out-Null
+} catch {
+    Write-Log "ACL setup skipped: $($_.Exception.Message)"
+}
+
+if ($NoSetup) { $runArgs = "--headless" }
+
+Write-Log "Registering scheduled task $TaskName"
+try {
+    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue | Out-Null
+} catch {}
+if ($runTarget -like "*.cmd") {
+    $action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$runTarget`" $runArgs" -WorkingDirectory $InstallDir
+} else {
+    $action = New-ScheduledTaskAction -Execute $runTarget -Argument $runArgs -WorkingDirectory $InstallDir
+}
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+
+Write-Log "Starting agent"
+Start-ScheduledTask -TaskName $TaskName
+Write-Log "Arena Info agent installed successfully"
+Write-Host ""
+Write-Host "Arena Info agent installed." -ForegroundColor Green
+Write-Host "The setup window will appear once. Check the computer name and click Save."
