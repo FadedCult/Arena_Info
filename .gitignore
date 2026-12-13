@@ -1,0 +1,36 @@
+node_modules/
+dist/
+build/
+.cache/
+.env*
+.vite/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+.claude-replay.*
+.tmp-*
+/.figma/design-context/
+
+# Platform-managed agentplat state, not project source. In the
+# client-initiated single-repo workspace layout (make's `Path: "."` spec) the
+# repo root IS the workspace root, so these land inside this repo rather than
+# beside it.
+/.plugins/
+/.opencode-skills/
+
+# Local runtime and packaging artifacts
+release/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Downloaded Windows wheels for offline agent builds
+agent/wheels/
+
+# .NET sensor helper build outputs
+sensors/**/bin/
+sensors/**/obj/
+sensors/**/dist/

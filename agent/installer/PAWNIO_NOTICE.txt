@@ -1,0 +1,9 @@
+PawnIO_setup.exe is the signed PawnIO driver installer bundled with
+LibreHardwareMonitor:
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/master/LibreHardwareMonitor.Windows.Forms/Resources/PawnIO_setup.exe
+
+PawnIO is developed by namazso:
+https://pawnio.eu/
+https://github.com/namazso/PawnIO
+
+License: GNU GPL v2.

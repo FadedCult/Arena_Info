@@ -1,0 +1,12 @@
+{
+  "description": "Arena Info — локальная система управления компьютерным клубом: мониторинг игровых компьютеров, удалённое управление и необязательная интеграция SmartShell.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "Arena Info — управление компьютерным клубом",
+  "language": "ru"
+}
