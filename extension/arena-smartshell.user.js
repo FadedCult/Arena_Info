@@ -133,7 +133,7 @@
         <div class="row"><span class="label">Вент.</span><b class="wide">${computer.fan ? `${computer.fan} RPM` : "—"}</b></div>
         <div class="row"><span class="label">Диск C:</span><b class="wide">${metric(computer.diskC)}</b></div>
         ${diskD}
-        <div class="row net"><span class="label">Сеть</span><span class="net-value">↓ ${metric(computer.down, " Мбит/с")}</span><span class="net-value">↑ ${metric(computer.up, " Мбит/с")}</span></div>
+        <div class="row net"><span class="label">Сеть</span><span class="net-value">↓ ${metric(computer.down, "")}</span><span class="net-value">↑ ${metric(computer.up, "")}</span><span class="net-unit">Мбит/с</span></div>
       </div>
       <div class="actions">
         ${rustDesk}
@@ -212,7 +212,7 @@
     if (!host.shadowRoot) host.attachShadow({ mode: "open" });
     host.shadowRoot.innerHTML = `<style>
       :host { all: initial; display:block; }
-      .panel { margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.10); color:#e8e8ee; font:12px/1.45 Inter, "Segoe UI", system-ui, sans-serif; min-width:280px; }
+      .panel { box-sizing:border-box; width:100%; max-width:100%; min-width:0; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.10); color:#e8e8ee; font:12px/1.45 Inter, "Segoe UI", system-ui, sans-serif; }
       .head,.foot { display:flex; align-items:center; justify-content:space-between; gap:8px; }
       .brand { color:#afda35; font-weight:800; letter-spacing:.08em; font-size:11px; }
       .badge { border-radius:999px; padding:2px 7px; font-size:9px; font-weight:700; letter-spacing:.04em; }
@@ -223,14 +223,15 @@
       .muted { color:#8b8b98; }
       .small { font-size:10px; font-weight:400; }
       .metrics { display:grid; gap:4px; margin:8px 0 10px; color:#c7c7d2; }
-      .row { display:grid; grid-template-columns:50px 52px 54px 1fr; align-items:center; gap:6px; min-height:20px; }
+      .row { display:grid; grid-template-columns:42px 46px 54px minmax(30px,1fr); align-items:center; gap:5px; min-height:20px; }
       .row .label { color:#b3b3b3; font-size:12px; }
       .row b { color:#edf4fa; font-size:14px; font-weight:500; letter-spacing:-.02em; }
       .row b.wide { grid-column:2 / -1; }
       .bar { display:block; width:100%; height:6px; overflow:hidden; border-radius:999px; background:rgba(179,179,179,.25); }
       .bar i { display:block; height:100%; border-radius:inherit; background:rgba(52,199,89,.75); }
-      .row.net { grid-template-columns:50px 1fr 1fr; }
-      .net-value { color:#edf4fa; font-size:14px; font-weight:500; white-space:nowrap; }
+      .row.net { grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) auto; }
+      .net-value { color:#edf4fa; font-size:14px; font-weight:500; white-space:nowrap; font-variant-numeric:tabular-nums; }
+      .net-unit { color:#8b8b98; font-size:9px; white-space:nowrap; }
       .actions { display:flex; flex-wrap:wrap; gap:5px; }
       button { appearance:none; border:1px solid rgba(255,255,255,.14); border-radius:5px; background:#202033; color:#eee; padding:5px 8px; font:11px Inter,"Segoe UI",sans-serif; cursor:pointer; }
       button:hover { border-color:#afda35; color:#fff; }
