@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$Server,
     [Parameter(Mandatory = $true)][string]$Key,
     [string]$InstallDir = "$env:ProgramData\ArenaInfo\Agent",
