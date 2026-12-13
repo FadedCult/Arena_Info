@@ -20,6 +20,7 @@ export function ControlPanel({
       <header>
         <img src={pc.online ? icons.online : icons.offline} alt="" />
         <strong>{pc.name}</strong>
+        {pc.powerTotal ? <span className="pc-power">{Math.round(pc.powerTotal)} Вт</span> : null}
         <span className={pc.online ? "status online" : "status offline"}>{pc.online ? "Онлайн" : "Оффлайн"}</span>
         <button className="close" type="button" onClick={onClose} aria-label="Закрыть">
           <img src={icons.close} alt="" />
@@ -30,9 +31,21 @@ export function ControlPanel({
         <img className="large-pc" src={pcImage} alt="Игровой компьютер" />
       </div>
       <div className="control-body">
-        <Metric icon={icons.cpu} label="CPU" temp={pc.cpuTemp} pct={pc.cpu} tone="green" />
-        <Metric icon={icons.gpu} label="GPU" temp={pc.gpuTemp} pct={pc.gpu} tone="green" />
-        <Metric icon={icons.fan} label="Вентиляторы" value={`${Math.round(pc.fan)} RPM`} />
+        <Metric icon={icons.cpu} label="CPU" temp={pc.cpuTemp} pct={pc.cpu} power={pc.cpuPower} tone="green" />
+        <Metric
+          icon={icons.gpu}
+          label="GPU"
+          temp={pc.gpuTemp}
+          pct={pc.gpu}
+          power={pc.gpuPower}
+          detail={pc.gpuHotspot ? `Hotspot ${Math.round(pc.gpuHotspot)}°` : undefined}
+          tone="green"
+        />
+        <Metric
+          icon={icons.fan}
+          label="Вентиляторы"
+          value={`${Math.round(pc.fan)}${pc.gpuFan ? ` / ${Math.round(pc.gpuFan)}` : ""} RPM`}
+        />
         <Metric
           icon={icons.disk}
           label="Диск (C:)"

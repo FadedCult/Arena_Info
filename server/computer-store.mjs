@@ -24,8 +24,21 @@ function makeDemoMetrics(index) {
   const [diskC, diskD] = DISK_VALUES[index % DISK_VALUES.length];
   const seed = index + 1;
   return {
-    cpu: { name: `Intel Core i${index % 2 ? 5 : 7}-12${index % 5}00`, tempC: online ? 54 : 0, loadPercent: online ? [13, 22, 7][index] : 0, cores: 12 },
-    gpu: { name: index % 2 ? "NVIDIA RTX 3060" : "NVIDIA RTX 4060", tempC: online ? [65, 71, 65][index] : 0, loadPercent: online ? [80, 89, 14][index] : 0 },
+    cpu: {
+      name: `Intel Core i${index % 2 ? 5 : 7}-12${index % 5}00`,
+      tempC: online ? 54 : 0,
+      loadPercent: online ? [13, 22, 7][index] : 0,
+      powerW: online ? [62, 78, 48][index] : 0,
+      cores: 12,
+    },
+    gpu: {
+      name: index % 2 ? "NVIDIA RTX 3060" : "NVIDIA RTX 4060",
+      tempC: online ? [65, 71, 65][index] : 0,
+      loadPercent: online ? [80, 89, 14][index] : 0,
+      powerW: online ? [145, 178, 72][index] : 0,
+      hotspotTempC: online ? [76, 84, 70][index] : 0,
+      fanRpm: online ? [1450, 1620, 980][index] : 0,
+    },
     fans: [{ name: "CPU Fan", rpm: online ? [1200, 1160, 1200][index] : 0 }],
     disks: [
       { mount: "C:", totalBytes: 512 * 1024 ** 3, usedBytes: 0, percent: diskC },

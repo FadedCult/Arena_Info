@@ -343,6 +343,37 @@
   left: var(--lx);
 }
 
+.metric .m-detail {
+  margin-left: 6px;
+  color: #8f8f9a;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.control-body .metric .m-detail {
+  margin-left: 9px;
+  font-size: 12px;
+}
+
+.pc-power {
+  flex: none;
+  margin-left: 10px;
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: rgba(175, 218, 53, 0.12);
+  color: #afda35;
+  font-family: "Inter:Medium", sans-serif;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.control-panel header .pc-power {
+  margin-left: 12px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
 .metric b {
   font-weight: 400;
   color: #e6e6e6;

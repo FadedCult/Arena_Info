@@ -18,6 +18,8 @@ export function Metric({
   tone,
   temp,
   pct,
+  power,
+  detail,
 }: {
   icon: string;
   label: string;
@@ -25,11 +27,17 @@ export function Metric({
   tone?: Tone;
   temp?: number;
   pct?: number;
+  power?: number;
+  detail?: string;
 }) {
   return (
     <div className="metric">
       <img className="m-icon" src={icon} alt="" />
-      <span className="m-label">{label}</span>
+      <span className="m-label">
+        {label}
+        {power ? <small className="m-detail">{formatNumber(power, 0)} Вт</small> : null}
+        {detail ? <small className="m-detail">{detail}</small> : null}
+      </span>
       {pct !== undefined ? (
         <>
           <b className="m-temp">{temp !== undefined ? `${formatNumber(temp, 0)}°` : "—"}</b>

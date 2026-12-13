@@ -19,15 +19,15 @@ const disks: [number, number | null][] = [
 ];
 
 const onlineValues = [
-  { cpuTemp: 54, cpu: 13, gpuTemp: 65, gpu: 80, fan: 1200, down: 15, up: 0.3 },
-  { cpuTemp: 54, cpu: 22, gpuTemp: 71, gpu: 89, fan: 1160, down: 15, up: 0.3 },
-  { cpuTemp: 54, cpu: 7, gpuTemp: 65, gpu: 14, fan: 1200, down: 15, up: 0.3 },
+  { cpuTemp: 54, cpu: 13, cpuPower: 62, gpuTemp: 65, gpu: 80, gpuPower: 145, gpuHotspot: 76, fan: 1200, gpuFan: 1450, down: 15, up: 0.3 },
+  { cpuTemp: 54, cpu: 22, cpuPower: 78, gpuTemp: 71, gpu: 89, gpuPower: 178, gpuHotspot: 84, fan: 1160, gpuFan: 1620, down: 15, up: 0.3 },
+  { cpuTemp: 54, cpu: 7, cpuPower: 48, gpuTemp: 65, gpu: 14, gpuPower: 72, gpuHotspot: 70, fan: 1200, gpuFan: 980, down: 15, up: 0.3 },
 ];
 
 function demoPc(index: number): Pc {
   const id = `PC-${String(index + 1).padStart(2, "0")}`;
   const online = index < 3;
-  const values = onlineValues[index] || { cpuTemp: 0, cpu: 0, gpuTemp: 0, gpu: 0, fan: 0, down: 0, up: 0 };
+  const values = onlineValues[index] || { cpuTemp: 0, cpu: 0, cpuPower: 0, gpuTemp: 0, gpu: 0, gpuPower: 0, gpuHotspot: 0, fan: 0, gpuFan: 0, down: 0, up: 0 };
   const [diskC, diskD] = disks[index];
   return {
     id,
@@ -42,9 +42,14 @@ function demoPc(index: number): Pc {
     os: "Windows 11",
     cpuTemp: values.cpuTemp,
     cpu: values.cpu,
+    cpuPower: values.cpuPower,
     gpuTemp: values.gpuTemp,
     gpu: values.gpu,
+    gpuPower: values.gpuPower,
+    gpuHotspot: values.gpuHotspot,
     fan: values.fan,
+    gpuFan: values.gpuFan,
+    powerTotal: values.cpuPower + values.gpuPower,
     diskC,
     diskD: index % 4 === 3 ? null : diskD,
     hasDiskD: index % 4 !== 3,

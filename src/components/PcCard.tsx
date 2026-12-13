@@ -8,6 +8,7 @@ export function PcCard({ pc, selected, onSelect }: { pc: Pc; selected: boolean; 
       <header>
         <img src={pc.online ? icons.online : icons.offline} alt="" />
         <strong>{pc.name}</strong>
+        {pc.powerTotal ? <span className="pc-power">{Math.round(pc.powerTotal)} Вт</span> : null}
         <span className={pc.online ? "status online" : "status offline"}>{pc.online ? "Онлайн" : "Оффлайн"}</span>
       </header>
       <img className="pc-picture" src={pcImage} alt="Игровой компьютер" />
