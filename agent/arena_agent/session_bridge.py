@@ -256,7 +256,13 @@ class SessionBridge:
         if not await self.ensure_helper():
             return {"ok": False, "error": "Интерактивная сессия Windows не запущена"}
         try:
-            await self._send_helper({"type": "remote:input", "payload": payload or {}})
+            await self._send_helper(
+                {
+                    "type": "command",
+                    "action": "remote:input",
+                    "payload": payload or {},
+                }
+            )
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
