@@ -1,17 +1,8 @@
 using System.Text.Json;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.KernelDriver;
 
-var computer = new Computer
-{
-    IsCpuEnabled = true,
-    IsGpuEnabled = true,
-    IsMemoryEnabled = true,
-    IsMotherboardEnabled = true,
-    IsStorageEnabled = false,
-    IsControllerEnabled = false,
-};
-
-computer.Open();
+var computer = OpenComputer();
 var visitor = new UpdateVisitor();
 using var stdin = Console.In;
 using var stdout = Console.Out;
@@ -48,6 +39,37 @@ while (stdin.ReadLine() is { } line)
 }
 
 computer.Close();
+
+static Computer OpenComputer()
+{
+    foreach (var kind in new[] { HardwareDriverKind.PawnIo, HardwareDriverKind.Hawk })
+    {
+        Computer computer = null;
+        try
+        {
+            HardwareDriver.Kind = kind;
+            computer = new Computer
+            {
+                IsCpuEnabled = true,
+                IsGpuEnabled = true,
+                IsMemoryEnabled = true,
+                IsMotherboardEnabled = true,
+                IsStorageEnabled = false,
+                IsControllerEnabled = false,
+            };
+            computer.Open();
+            Console.Error.WriteLine($"ArenaSensors: using {kind} driver");
+            return computer;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"ArenaSensors: {kind} driver unavailable: {ex.Message}");
+            try { computer?.Close(); } catch { }
+        }
+    }
+
+    throw new InvalidOperationException("No LibreHardwareMonitor hardware driver could be opened.");
+}
 
 internal sealed class UpdateVisitor : IVisitor
 {
@@ -90,6 +112,7 @@ internal static class Snapshot
 
         return new
         {
+            driver = HardwareDriver.Kind.ToString(),
             cpu = new
             {
                 name = cpu?.Name ?? "",
