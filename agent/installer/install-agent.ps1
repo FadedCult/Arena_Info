@@ -87,6 +87,36 @@ try {
     Write-Log "ArenaSensors.exe not available; falling back to built-in sensors: $($_.Exception.Message)"
 }
 
+# Ryzen CPU temperature and package power need the PawnIO kernel driver.
+$pawnioKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO"
+$pawnioVersion = $null
+try { $pawnioVersion = (Get-ItemProperty -Path $pawnioKey -ErrorAction Stop).DisplayVersion } catch {}
+$pawnioReady = $false
+if ($pawnioVersion) {
+    try { $pawnioReady = [version]$pawnioVersion -ge [version]"2.0.0" } catch {}
+}
+if (-not $pawnioReady) {
+    $pawnioSetup = Join-Path $env:TEMP "PawnIO_setup.exe"
+    try {
+        Write-Log "Downloading PawnIO driver installer"
+        Invoke-WebRequest -UseBasicParsing -Uri "$Server/install/pawnio.exe" -OutFile $pawnioSetup -TimeoutSec 120
+        $pawnioBytes = [System.IO.File]::ReadAllBytes($pawnioSetup)
+        if ($pawnioBytes.Length -gt 1024 -and $pawnioBytes[0] -eq 0x4D -and $pawnioBytes[1] -eq 0x5A) {
+            Write-Log "Installing PawnIO driver"
+            $pawnio = Start-Process -FilePath $pawnioSetup -ArgumentList "-install" -Wait -PassThru
+            Write-Log "PawnIO installer exited with code $($pawnio.ExitCode)"
+        } else {
+            Write-Log "PawnIO installer is not a valid PE file; skipped"
+        }
+    } catch {
+        Write-Log "PawnIO installation skipped: $($_.Exception.Message)"
+    } finally {
+        Remove-Item -Force $pawnioSetup -ErrorAction SilentlyContinue
+    }
+} else {
+    Write-Log "PawnIO already installed: $pawnioVersion"
+}
+
 $runTarget = $exePath
 $setupTarget = $exePath
 if (-not (Test-Path $exePath)) {

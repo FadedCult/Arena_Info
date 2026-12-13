@@ -543,6 +543,13 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
         "content-disposition": 'attachment; filename="ArenaSensors.exe"',
       });
     }
+    if (url.pathname === "/install/pawnio.exe") {
+      const file = path.join(AGENT_SOURCE_DIR, "installer", "PawnIO_setup.exe");
+      if (!fs.existsSync(file)) return sendText(res, 404, "PawnIO installer not found");
+      return sendBuffer(res, 200, fs.readFileSync(file), "application/octet-stream", {
+        "content-disposition": 'attachment; filename="PawnIO_setup.exe"',
+      });
+    }
     if (url.pathname === "/install/agent.exe") {
       const exe = path.join(AGENT_SOURCE_DIR, "dist", "ArenaAgent.exe");
       try {

@@ -160,6 +160,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1 `
 
 - Windows 10/11, Python 3.11+ — если на сервере ещё нет готового `ArenaAgent.exe`.
 - Для части датчиков температуры и вентиляторов может потребоваться запущенный LibreHardwareMonitor (WMI-датчики). NVIDIA GPU читается через NVML.
+- Для температуры и Package Power процессоров AMD Ryzen нужен драйвер PawnIO. Установщик агента скачивает его с админского сервера (`/install/pawnio.exe`) и ставит автоматически.
 - Для удалённого экрана и управления нужна активная интерактивная сессия пользователя; системная задача и задача сессии создаются с максимальными правами.
 - В удалённом управлении доступны качество JPEG до `100%` и частота до `60 FPS` (варианты `30` и `60`). Высокие значения заметно увеличивают трафик и нагрузку на сеть.
 
@@ -206,6 +207,8 @@ dotnet publish sensors\ArenaSensors\ArenaSensors.csproj -c Release -r win-x64 --
 ```
 
 GitHub Actions собирает `ArenaSensors.exe` вместе с `ArenaAgent.exe`. Установщик скачивает оба файла с `/install/agent.exe` и `/install/sensors.exe`.
+
+Для AMD Ryzen helper использует драйвер PawnIO: сначала пытается открыть PawnIO, затем HAWK. Установщик агента автоматически скачивает `PawnIO_setup.exe` с `/install/pawnio.exe` и запускает его с параметром `-install`. Официальный установщик: https://pawnio.eu/ (исходники: https://github.com/namazso/PawnIO, GPLv2).
 
 ## SmartShell overlay (Tampermonkey)
 
