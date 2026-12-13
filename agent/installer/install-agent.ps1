@@ -128,26 +128,6 @@ try {
     Write-Log "ACL setup skipped: $($_.Exception.Message)"
 }
 
-if (-not $NoSetup) {
-    Write-Log "Launching first-run setup"
-    try {
-        if ($setupTarget -like "*.cmd") {
-            $nameArg = if ($Name) { " --name `"$Name`"" } else { "" }
-            $argLine = "/c `"$setupTarget`" --server `"$Server`" --key `"$Key`"$nameArg --setup"
-            $setup = Start-Process -FilePath "cmd.exe" -ArgumentList $argLine -Wait -PassThru
-        } else {
-            $setupArgs = "--server `"$Server`" --key `"$Key`" --setup"
-            if ($Name) { $setupArgs += " --name `"$Name`"" }
-            $setup = Start-Process -FilePath $setupTarget -ArgumentList $setupArgs -Wait -PassThru
-        }
-        if ($setup.ExitCode -ne 0) {
-            Write-Log "Setup window exited with code $($setup.ExitCode)"
-        }
-    } catch {
-        Write-Log "Setup window skipped: $($_.Exception.Message)"
-    }
-}
-
 Write-Log "Registering system agent task $TaskName"
 try {
     Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue | Out-Null
@@ -177,6 +157,26 @@ try {
     Register-ScheduledTask -TaskName $SessionTaskName -Action $sessionAction -Trigger $sessionTrigger -Principal $sessionPrincipal -Settings $sessionSettings -Force | Out-Null
 } catch {
     Write-Log "Session helper task skipped: $($_.Exception.Message)"
+}
+
+if (-not $NoSetup) {
+    Write-Log "Launching first-run setup"
+    try {
+        if ($setupTarget -like "*.cmd") {
+            $nameArg = if ($Name) { " --name `"$Name`"" } else { "" }
+            $argLine = "/c `"$setupTarget`" --server `"$Server`" --key `"$Key`"$nameArg --setup"
+            $setup = Start-Process -FilePath "cmd.exe" -ArgumentList $argLine -Wait -PassThru
+        } else {
+            $setupArgs = "--server `"$Server`" --key `"$Key`" --setup"
+            if ($Name) { $setupArgs += " --name `"$Name`"" }
+            $setup = Start-Process -FilePath $setupTarget -ArgumentList $setupArgs -Wait -PassThru
+        }
+        if ($setup.ExitCode -ne 0) {
+            Write-Log "Setup window exited with code $($setup.ExitCode)"
+        }
+    } catch {
+        Write-Log "Setup window skipped: $($_.Exception.Message)"
+    }
 }
 
 Write-Log "Starting system agent and interactive session"

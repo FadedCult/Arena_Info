@@ -51,7 +51,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Building ArenaAgent.exe..."
-& $venvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name ArenaAgent --paths $root --collect-all pynvml --hidden-import win32com.client --hidden-import wmi --hidden-import mss.windows --hidden-import arena_agent.session_bridge --hidden-import arena_agent.session_helper main.py
+& $venvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name ArenaAgent --paths $root --collect-all pynvml --hidden-import win32com.client --hidden-import wmi --hidden-import mss.windows --hidden-import pyautogui --hidden-import pyscreeze --hidden-import pymsgbox --hidden-import pytweening --hidden-import mouseinfo --hidden-import arena_agent.session_bridge --hidden-import arena_agent.session_helper main.py
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller завершился с ошибкой."
 }

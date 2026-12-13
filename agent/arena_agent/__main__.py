@@ -39,7 +39,7 @@ def parse_args():
     parser.add_argument("--key", default="", help="Agent enrollment key from admin settings")
     parser.add_argument("--name", default="", help="Computer name shown in the admin app")
     parser.add_argument("--config-dir", default="", help="Override config directory")
-    parser.add_argument("--setup", action="store_true", help="Show the first-run setup window")
+    parser.add_argument("--setup", action="store_true", help="Show the first-run setup window and exit")
     parser.add_argument("--headless", action="store_true", help="Never show UI; accept config and run")
     parser.add_argument("--session-helper", action="store_true", help="Run the interactive-session screen/input helper")
     parser.add_argument("--session-port", type=int, default=0, help="Loopback port for the session helper (default 17011)")
@@ -93,6 +93,12 @@ def main() -> int:
                 log("info", "Настройка отменена")
                 return 0
             config = store.save(updated)
+
+    # The installer launches this process with --setup and waits for it to finish.
+    # Do not continue into the long-running agent loop here; scheduled tasks are
+    # registered by the installer after this process exits.
+    if args.setup:
+        return 0 if config.key else 2
 
     if not config.key:
         log("error", "Не задан ключ агента")
