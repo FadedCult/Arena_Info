@@ -73,6 +73,20 @@ if (-not $downloaded -and (Test-Path $exePath)) {
     Remove-Item -Force $exePath -ErrorAction SilentlyContinue
 }
 
+$sensorPath = Join-Path $InstallDir "ArenaSensors.exe"
+try {
+    Write-Log "Downloading ArenaSensors.exe"
+    Invoke-WebRequest -UseBasicParsing -Uri "$Server/install/sensors.exe" -OutFile $sensorPath -TimeoutSec 120
+    $sensorBytes = [System.IO.File]::ReadAllBytes($sensorPath)
+    if ($sensorBytes.Length -lt 1024 -or $sensorBytes[0] -ne 0x4D -or $sensorBytes[1] -ne 0x5A) {
+        Remove-Item -Force $sensorPath -ErrorAction SilentlyContinue
+        Write-Log "ArenaSensors.exe is not a valid PE file; sensor helper disabled"
+    }
+} catch {
+    Remove-Item -Force $sensorPath -ErrorAction SilentlyContinue
+    Write-Log "ArenaSensors.exe not available; falling back to built-in sensors: $($_.Exception.Message)"
+}
+
 $runTarget = $exePath
 $setupTarget = $exePath
 if (-not (Test-Path $exePath)) {

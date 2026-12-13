@@ -36,6 +36,11 @@ const AGENT_SOURCE_DIR =
   ].find((candidate) => candidate && fs.existsSync(candidate)) || path.resolve(MODULE_DIR, "..", "agent");
 const VERSION = "1.0.0";
 const EXTENSION_FILE = path.resolve(MODULE_DIR, "..", "extension", "arena-smartshell.user.js");
+const SENSOR_EXE_CANDIDATES = [
+  process.resourcesPath ? path.join(process.resourcesPath, "ArenaSensors.exe") : null,
+  path.resolve(MODULE_DIR, "..", "agent", "dist", "ArenaSensors.exe"),
+  path.resolve(MODULE_DIR, "..", "sensors", "ArenaSensors", "dist", "ArenaSensors.exe"),
+].filter(Boolean);
 const DIST_DIR =
   [
     path.resolve(MODULE_DIR, "..", "dist"),
@@ -530,6 +535,13 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
       } catch (err) {
         return sendText(res, 500, `zip failed: ${err.message}`);
       }
+    }
+    if (url.pathname === "/install/sensors.exe") {
+      const sensorExe = SENSOR_EXE_CANDIDATES.find((candidate) => fs.existsSync(candidate));
+      if (!sensorExe) return sendText(res, 404, "sensors exe not found");
+      return sendBuffer(res, 200, fs.readFileSync(sensorExe), "application/octet-stream", {
+        "content-disposition": 'attachment; filename="ArenaSensors.exe"',
+      });
     }
     if (url.pathname === "/install/agent.exe") {
       const exe = path.join(AGENT_SOURCE_DIR, "dist", "ArenaAgent.exe");

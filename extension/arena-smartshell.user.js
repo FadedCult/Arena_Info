@@ -122,9 +122,10 @@
       <div class="head"><span class="brand">ARENA</span><span class="badge ${online ? "on" : "off"}">${online ? "ОНЛАЙН" : "ОФЛАЙН"}</span></div>
       <div class="name">${escapeHtml(computer.name || computer.hostname || computer.id)} <span class="muted small">${escapeHtml(computer.ip || "")}</span></div>
       <div class="metrics">
-        <span>CPU ${metric(computer.cpuTemp, "°C")} · ${metric(computer.cpu)}</span>
-        <span>GPU ${metric(computer.gpuTemp, "°C")} · ${metric(computer.gpu)}</span>
-        <span>Вент. ${computer.fan ? `${computer.fan} RPM` : "—"}</span>
+        <span>CPU ${metric(computer.cpuTemp, "°C")} · ${metric(computer.cpu)} · ${metric(computer.cpuPower, " Вт")}</span>
+        <span>GPU ${metric(computer.gpuTemp, "°C")} · ${metric(computer.gpu)} · ${metric(computer.gpuPower, " Вт")}</span>
+        <span>Вент. CPU ${computer.fan ? `${computer.fan} RPM` : "—"}${computer.gpuFan ? ` · GPU ${computer.gpuFan} RPM` : ""}</span>
+        ${computer.gpuHotspot ? `<span>GPU hotspot ${metric(computer.gpuHotspot, "°C")}</span>` : ""}
         <span>C: ${metric(computer.diskC)} ${diskD}</span>
         <span>Сеть ↓ ${metric(computer.down, " Мбит/с")} ↑ ${metric(computer.up, " Мбит/с")}</span>
       </div>

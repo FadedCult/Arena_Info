@@ -11,9 +11,14 @@ export type Pc = {
   os: string;
   cpuTemp: number;
   cpu: number;
+  cpuPower?: number;
   gpuTemp: number;
   gpu: number;
+  gpuPower?: number;
+  gpuHotspot?: number;
   fan: number;
+  gpuFan?: number;
+  powerTotal?: number;
   diskC: number;
   diskD: number | null;
   hasDiskD: boolean;

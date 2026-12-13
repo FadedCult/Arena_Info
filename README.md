@@ -186,6 +186,27 @@ SmartShell — необязательный модуль:
 
 В разделе «Сопоставление компьютеров» локальный агент можно связать с хостом SmartShell по ID, имени, IP или MAC. Аппаратные метрики (CPU, GPU, вентиляторы, диски) всегда берутся только у локального агента и не перезаписываются данными SmartShell.
 
+## Датчики LibreHardwareMonitor
+
+В каталоге `sensors/ArenaSensors` находится небольшой .NET-помощник, который использует `LibreHardwareMonitorLib 0.9.7-pre700` — ту же библиотеку, что и старый `RemMon.exe`. Он запускается агентом как дочерний процесс и отдаёт JSON с:
+
+- названием CPU и GPU;
+- температурой CPU, GPU и GPU hotspot;
+- загрузкой CPU/GPU;
+- потреблением CPU/GPU в ваттах;
+- оборотами вентиляторов и процентом ШИМ;
+- загрузкой видеопамяти.
+
+Агент автоматически ищет `ArenaSensors.exe` рядом с `ArenaAgent.exe` или в `%ProgramData%\ArenaInfo\Agent`. Если helper отсутствует или не запускается, агент продолжает работать на встроенных датчиках (`psutil`, NVML, WMI).
+
+Сборка helper’а:
+
+```powershell
+dotnet publish sensors\ArenaSensors\ArenaSensors.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o sensors\ArenaSensors\dist
+```
+
+GitHub Actions собирает `ArenaSensors.exe` вместе с `ArenaAgent.exe`. Установщик скачивает оба файла с `/install/agent.exe` и `/install/sensors.exe`.
+
 ## SmartShell overlay (Tampermonkey)
 
 Скрипт `extension/arena-smartshell.user.js` добавляет в hover-карточку компьютера на карте клуба SmartShell метрики Arena и кнопки управления.

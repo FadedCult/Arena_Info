@@ -29,3 +29,8 @@ __pycache__/
 
 # Downloaded Windows wheels for offline agent builds
 agent/wheels/
+
+# .NET sensor helper build outputs
+sensors/**/bin/
+sensors/**/obj/
+sensors/**/dist/

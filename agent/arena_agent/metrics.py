@@ -7,6 +7,7 @@ from typing import Any
 import psutil
 
 from . import system_info
+from .sensors import SensorHelper
 
 
 def normalize_mount(mountpoint: str) -> str:
@@ -87,6 +88,7 @@ class MetricsCollector:
         self._nvml = None
         self._lhm = None
         self._lhm_checked = False
+        self._sensors = SensorHelper()
         self._cpu_name = ""
         psutil.cpu_percent(interval=None)
 
@@ -277,17 +279,19 @@ class MetricsCollector:
             cpu_load = float(psutil.cpu_percent(interval=None))
         except Exception:
             cpu_load = 0.0
+        cpu = {
+            "name": self._cpu_name,
+            "tempC": self._cpu_temperature(),
+            "loadPercent": round(cpu_load, 1),
+            "cores": psutil.cpu_count(logical=True) or 0,
+        }
+        self._merge_sensor_helper(cpu, gpu, fans)
         try:
             uptime = int(time.time() - psutil.boot_time())
         except Exception:
             uptime = 0
         return {
-            "cpu": {
-                "name": self._cpu_name,
-                "tempC": self._cpu_temperature(),
-                "loadPercent": round(cpu_load, 1),
-                "cores": psutil.cpu_count(logical=True) or 0,
-            },
+            "cpu": cpu,
             "gpu": gpu,
             "fans": fans,
             "disks": self._disks(),
@@ -300,7 +304,45 @@ class MetricsCollector:
             "uptimeSec": uptime,
         }
 
+    def _merge_sensor_helper(self, cpu: dict, gpu: dict, fans: list[dict]) -> None:
+        data = self._sensors.read()
+        if not data:
+            return
+        helper_cpu = data.get("cpu") if isinstance(data.get("cpu"), dict) else {}
+        helper_gpu = data.get("gpu") if isinstance(data.get("gpu"), dict) else {}
+        for key, target in (("name", "name"), ("tempC", "tempC"), ("loadPercent", "loadPercent"), ("powerW", "powerW")):
+            value = helper_cpu.get(key)
+            if key == "name":
+                if value and not cpu.get("name"):
+                    cpu["name"] = str(value)
+            elif value not in (None, 0, 0.0):
+                cpu[target] = value
+        for key in ("name", "tempC", "hotspotTempC", "loadPercent", "powerW", "fanRpm", "fanPercent", "memoryUsedPercent"):
+            value = helper_gpu.get(key)
+            if key == "name":
+                if value:
+                    gpu["name"] = str(value)
+            elif value not in (None, 0, 0.0):
+                gpu[key] = value
+        helper_fans = data.get("fans") if isinstance(data.get("fans"), list) else []
+        existing = {str(item.get("name", "")).lower(): item for item in fans}
+        for item in helper_fans:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "Fan").strip()
+            rpm = int(float(item.get("rpm") or 0))
+            if rpm <= 0:
+                continue
+            key = name.lower()
+            if key in existing:
+                existing[key]["rpm"] = rpm
+            else:
+                entry = {"name": name, "rpm": rpm}
+                fans.append(entry)
+                existing[key] = entry
+
     def close(self):
+        self._sensors.close()
         if self._nvml:
             try:
                 self._nvml.nvmlShutdown()
