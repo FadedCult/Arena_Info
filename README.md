@@ -33,6 +33,7 @@ npm run dev:web      # только Vite
 npm test             # тесты сервера
 npm run test:agent   # тесты Python-агента
 npm run build        # production-сборка интерфейса
+npm run build:agent  # Windows: собрать agent/dist/ArenaAgent.exe
 npm run package:dir  # Electron-приложение в release/
 npm run package      # установщик Electron (NSIS на Windows)
 ```
@@ -62,10 +63,62 @@ npm start
 - Если пользователь не вошёл в Windows, мониторинг, файлы и команды питания продолжают работать, а удалённый экран временно недоступен — это ожидаемо для защиты рабочего стола.
 - Связь между системным агентом и помощником идёт только через loopback `127.0.0.1`; порт по умолчанию `17011`, при занятости выбирается следующий свободный. Порт можно задать параметром `--session-port` (выше `10000`) или `-SessionPort` при установке.
 
+### Сборка ArenaAgent.exe
+
+`ArenaAgent.exe` — это автономный Windows-агент, который установщик скачивает с админского сервера. Собрать его можно **только на Windows**: PyInstaller не выполняет кросс-компиляцию, поэтому на Linux/macOS получится бинарник для текущей ОС, а не `.exe`.
+
+Что нужно на компьютере сборки:
+
+- Windows 10/11 x64.
+- Python 3.11+ x64 с Python в `PATH` (при установке включите «Add Python to PATH»).
+- PowerShell.
+- Интернет для первого `pip install` зависимостей. На игровых компьютерах интернет не нужен.
+
+Сборка из корня репозитория:
+
+```powershell
+# Если установлен Node.js и зависимости проекта:
+npm run build:agent
+
+# Либо напрямую, без npm:
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1
+```
+
+Если `python` не найден в `PATH`, передайте полный путь к `python.exe`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1 -Python "C:\Python311\python.exe"
+```
+
+Скрипт создаст `agent\.venv`, установит зависимости из `agent\requirements.txt` и PyInstaller, затем соберёт one-file приложение. Результат:
+
+```text
+agent\dist\ArenaAgent.exe
+```
+
+Проверка результата:
+
+```powershell
+Get-Item agent\dist\ArenaAgent.exe | Select-Object FullName, Length, LastWriteTime
+```
+
+Что происходит дальше:
+
+- При запуске сервера из исходников он ищет файл по пути `agent\dist\ArenaAgent.exe` и отдаёт его по адресу `/install/agent.exe`.
+- Для Electron-приложения соберите установщик после появления exe: `npm run package`. Файл попадёт в `release\win-unpacked\resources\agent\dist\ArenaAgent.exe` и в установленный пакет.
+- В админке откройте «Настройки → Агент». Если сборка найдена, появится ссылка `ArenaAgent.exe`; если написано «ArenaAgent.exe ещё не собран», сервер не видит файл по ожидаемому пути.
+
+Частые проблемы:
+
+- `python : command not found` — Python не добавлен в `PATH`; используйте параметр `-Python` с полным путём.
+- PowerShell блокирует скрипт — используйте `-ExecutionPolicy Bypass`, как в командах выше.
+- `pip` не может скачать пакеты — на машине сборки нужен интернет или заранее подготовленный локальный wheel-репозиторий.
+- Антивирус удаляет собранный exe — добавьте папку сборки в исключения или подпишите `ArenaAgent.exe` сертификатом.
+- Предупреждение про `pynvml` при сборке не мешает работе: пакет `nvidia-ml-py` предоставляет модуль `pynvml`.
+
 Требования к игровому компьютеру:
 
 - Windows 10/11, Python 3.11+ — если на сервере ещё нет готового `ArenaAgent.exe`.
-- Для сборки exe на Windows: `npm run build:agent` (PyInstaller). Готовый файл `agent/dist/ArenaAgent.exe` сервер отдаёт по адресу `/install/agent.exe`, и установщик использует его автоматически.
 - Для части датчиков температуры и вентиляторов может потребоваться запущенный LibreHardwareMonitor (WMI-датчики). NVIDIA GPU читается через NVML.
 - Для удалённого экрана и управления нужна активная интерактивная сессия пользователя; системная задача и задача сессии создаются с максимальными правами.
 - В удалённом управлении доступны качество JPEG до `100%` и частота до `60 FPS` (варианты `30` и `60`). Высокие значения заметно увеличивают трафик и нагрузку на сеть.
