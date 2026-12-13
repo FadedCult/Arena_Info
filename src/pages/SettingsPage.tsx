@@ -38,16 +38,23 @@ function GeneralSettings({
   const [port, setPort] = useState(settings.server.port);
   const [interval, setIntervalValue] = useState(settings.server.telemetryIntervalSec);
   const [allowLan, setAllowLan] = useState(settings.server.allowLanAdmin);
+  const [rustdeskPath, setRustdeskPath] = useState(settings.rustdesk?.path || "");
+  const [rustdeskArgs, setRustdeskArgs] = useState(settings.rustdesk?.args || "--connect {id}");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => setPort(settings.server.port), [settings.server.port]);
   useEffect(() => setIntervalValue(settings.server.telemetryIntervalSec), [settings.server.telemetryIntervalSec]);
   useEffect(() => setAllowLan(settings.server.allowLanAdmin), [settings.server.allowLanAdmin]);
+  useEffect(() => setRustdeskPath(settings.rustdesk?.path || ""), [settings.rustdesk?.path]);
+  useEffect(() => setRustdeskArgs(settings.rustdesk?.args || "--connect {id}"), [settings.rustdesk?.args]);
 
   const save = async () => {
     setBusy(true);
     try {
-      await updateSettings({ server: { port, telemetryIntervalSec: interval, allowLanAdmin: allowLan } });
+      await updateSettings({
+        server: { port, telemetryIntervalSec: interval, allowLanAdmin: allowLan },
+        rustdesk: { path: rustdeskPath, args: rustdeskArgs },
+      });
       onToast("Настройки сохранены. Новый порт применится после перезапуска приложения.");
       onSaved();
     } catch (err) {
@@ -79,6 +86,21 @@ function GeneralSettings({
           <span>Разрешить админский API с других компьютеров локальной сети</span>
           <small>По умолчанию API доступен только с этого компьютера. Агенты подключаются всегда.</small>
         </label>
+        <label className="field">
+          <span>Путь к rustdesk.exe</span>
+          <input value={rustdeskPath} onChange={(event) => setRustdeskPath(event.target.value)} />
+          <small>Например: C:\Program Files\RustDesk\rustdesk.exe</small>
+        </label>
+        <label className="field">
+          <span>Аргументы запуска RustDesk</span>
+          <input value={rustdeskArgs} onChange={(event) => setRustdeskArgs(event.target.value)} />
+          <small>Шаблон: --connect {id}. {id} заменяется на RustDesk ID компьютера.</small>
+        </label>
+      </div>
+      <div className="settings-actions">
+        <button className="button ghost" type="button" onClick={() => copyText(`${settings.install.baseUrl}/extension/arena-smartshell.user.js`)}>
+          Скопировать ссылку на расширение
+        </button>
       </div>
       <div className="settings-actions">
         <button className="button accent" type="button" onClick={save} disabled={busy}>

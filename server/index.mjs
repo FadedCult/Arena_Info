@@ -10,6 +10,7 @@ import { createLogStore } from "./log-store.mjs";
 import { createSecureStore } from "./secure-store.mjs";
 import { createSettingsStore } from "./settings-store.mjs";
 import { createSmartShellService } from "./smartshell/service.mjs";
+import { handleExtensionApi } from "./extension-api.mjs";
 import {
   dateKey,
   ensureDir,
@@ -34,6 +35,7 @@ const AGENT_SOURCE_DIR =
     path.resolve(process.cwd(), "agent"),
   ].find((candidate) => candidate && fs.existsSync(candidate)) || path.resolve(MODULE_DIR, "..", "agent");
 const VERSION = "1.0.0";
+const EXTENSION_FILE = path.resolve(MODULE_DIR, "..", "extension", "arena-smartshell.user.js");
 const DIST_DIR =
   [
     path.resolve(MODULE_DIR, "..", "dist"),
@@ -337,6 +339,9 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
   async function handleApi(req, res, url) {
     const segments = url.pathname.split("/").filter(Boolean);
     if (segments[1] === "health") return sendJson(res, 200, { ok: true, version: VERSION, demo: Boolean(settingsStore.get().app.demo) });
+    if (segments[1] === "ext") {
+      return handleExtensionApi(req, res, url, { settingsStore, computerStore, hub, logStore, smartShell });
+    }
     if (!adminAllowed(req)) return sendJson(res, 403, { error: "Доступ к админскому API запрещён" });
 
     if (segments[1] === "state" && req.method === "GET") {
@@ -539,6 +544,13 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
       }
     }
     if (url.pathname === "/install/version") return sendJson(res, 200, { version: VERSION });
+    if (url.pathname === "/extension/arena-smartshell.user.js") {
+      try {
+        return sendText(res, 200, fs.readFileSync(EXTENSION_FILE, "utf8"), "text/javascript; charset=utf-8");
+      } catch {
+        return sendText(res, 404, "extension not found");
+      }
+    }
     return sendText(res, 404, "not found");
   }
 
@@ -597,6 +609,13 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
     }
     try {
       if (url.pathname.startsWith("/api/")) return await handleApi(req, res, url);
+      if (url.pathname === "/extension/arena-smartshell.user.js") {
+        try {
+          return sendText(res, 200, fs.readFileSync(EXTENSION_FILE, "utf8"), "text/javascript; charset=utf-8");
+        } catch {
+          return sendText(res, 404, "extension not found");
+        }
+      }
       if (url.pathname.startsWith("/install/")) return serveInstaller(req, res, url);
       if (serveStatic(req, res, url)) return;
       return sendJson(res, 404, { error: "Not found" });
@@ -619,7 +638,10 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
     settingsStore,
     logStore,
     buildState,
-    onStateChange: broadcastState,
+    onStateChange: () => {
+      autoMapSmartShellHosts();
+      broadcastState();
+    },
   });
 
   smartShell = createSmartShellService({

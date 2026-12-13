@@ -111,6 +111,20 @@ test("local API, agent WebSocket, logs and installer work end-to-end", async (t)
   assert.equal(installer.charCodeAt(0), "p".charCodeAt(0));
   assert.ok(installer.includes("ArenaInfoAgentSession"));
 
+  const userscript = await fetch(`${base}/extension/arena-smartshell.user.js`).then((r) => r.text());
+  assert.ok(userscript.includes("api/ext/computers"));
+
+  const extState = await fetch(`${base}/api/ext/computers`).then((r) => r.json());
+  assert.equal(extState.computers.length, 1);
+  assert.equal(extState.computers[0].name, "TEST-PC-RENAMED");
+  const extPatched = await fetch(`${base}/api/ext/computers/${encodeURIComponent(state.computers[0].id)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ rustDeskId: "123456789", cleanupPaths: ["C:\\Temp\\Steam"] }),
+  }).then((r) => r.json());
+  assert.equal(extPatched.computer.rustDeskId, "123456789");
+  assert.deepEqual(extPatched.computer.cleanupPaths, ["C:\\Temp\\Steam"]);
+
   const zip = await fetch(`${base}/install/agent.zip`);
   assert.equal(zip.status, 200);
   const zipBytes = Buffer.from(await zip.arrayBuffer());

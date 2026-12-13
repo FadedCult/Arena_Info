@@ -57,6 +57,8 @@ function demoComputer(index) {
     os: "Windows 11",
     metrics: makeDemoMetrics(index),
     smartShellHostId: null,
+    rustDeskId: "",
+    cleanupPaths: [],
     demo: true,
     createdAt: nowIso(),
     updatedAt: nowIso(),
@@ -97,6 +99,8 @@ export function flattenComputer(c) {
     gpuName: m.gpu?.name || "",
     smartShellHostId: c.smartShellHostId || null,
     smartShellHost: c.smartShellHost || null,
+    rustDeskId: c.rustDeskId || "",
+    cleanupPaths: Array.isArray(c.cleanupPaths) ? c.cleanupPaths : [],
     demo: Boolean(c.demo),
     metrics: m,
   };
@@ -132,6 +136,8 @@ export function createComputerStore({ dir, demo = false }) {
       lastSeen: c.lastSeen,
       smartShellHostId: c.smartShellHostId,
       smartShellHost: c.smartShellHost || null,
+      rustDeskId: c.rustDeskId || "",
+      cleanupPaths: Array.isArray(c.cleanupPaths) ? c.cleanupPaths : [],
       demo: c.demo,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
@@ -174,6 +180,8 @@ export function createComputerStore({ dir, demo = false }) {
         os: hello.os || "",
         metrics: {},
         smartShellHostId: null,
+        rustDeskId: hello.rustDeskId || "",
+        cleanupPaths: [],
         demo: false,
         createdAt: nowIso(),
         updatedAt: nowIso(),
@@ -188,6 +196,7 @@ export function createComputerStore({ dir, demo = false }) {
       c.agentVersion = hello.version || c.agentVersion;
       c.platform = hello.platform || c.platform;
       c.os = hello.os || c.os;
+      c.rustDeskId = hello.rustDeskId || c.rustDeskId || "";
       c.updatedAt = nowIso();
     }
     persist();
@@ -214,6 +223,21 @@ export function createComputerStore({ dir, demo = false }) {
     return c;
   }
 
+  function update(id, patch) {
+    const c = map.get(id);
+    if (!c) return null;
+    if (patch.rustDeskId !== undefined) c.rustDeskId = String(patch.rustDeskId || "").trim();
+    if (Array.isArray(patch.cleanupPaths)) {
+      c.cleanupPaths = patch.cleanupPaths
+        .map((item) => String(item || "").trim())
+        .filter(Boolean)
+        .slice(0, 50);
+    }
+    c.updatedAt = nowIso();
+    persist();
+    return c;
+  }
+
   function rename(id, name) {
     const c = map.get(id);
     if (!c) return null;
@@ -229,6 +253,7 @@ export function createComputerStore({ dir, demo = false }) {
     if (!c) return null;
     c.smartShellHostId = hostId == null ? null : Number(hostId);
     c.smartShellHost = host;
+    if (host?.alias) c.name = String(host.alias).trim().slice(0, 64) || c.name;
     c.updatedAt = nowIso();
     persist();
     return c;
@@ -297,6 +322,7 @@ export function createComputerStore({ dir, demo = false }) {
     updateMetrics,
     setOnline,
     rename,
+    update,
     mapSmartShell,
     remove,
     list,

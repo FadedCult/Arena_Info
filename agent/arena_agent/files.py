@@ -120,6 +120,56 @@ def delete(path: str) -> dict:
     return {"path": target, "deleted": True}
 
 
+
+def _path_size(path: str) -> int:
+    total = 0
+    try:
+        with os.scandir(path) as iterator:
+            for entry in iterator:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        total += _path_size(entry.path)
+                    else:
+                        total += int(entry.stat(follow_symlinks=False).st_size)
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return total
+
+
+def cleanup_paths(paths: list[str] | None) -> dict:
+    result: dict = {"paths": [], "freedBytes": 0, "errors": []}
+    for raw in (paths or [])[:50]:
+        target = normalize_path(raw)
+        if is_root(target):
+            result["errors"].append({"path": target, "error": "Нельзя очищать корень диска"})
+            continue
+        if not os.path.isdir(target):
+            result["errors"].append({"path": target, "error": "Папка не найдена"})
+            continue
+        freed = 0
+        errors = []
+        try:
+            with os.scandir(target) as iterator:
+                entries = list(iterator)
+            for entry in entries:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        freed += _path_size(entry.path)
+                        shutil.rmtree(entry.path)
+                    else:
+                        freed += int(entry.stat(follow_symlinks=False).st_size)
+                        os.remove(entry.path)
+                except OSError as exc:
+                    errors.append({"path": entry.path, "error": str(exc)})
+        except OSError as exc:
+            errors.append({"path": target, "error": str(exc)})
+        result["paths"].append({"path": target, "freedBytes": freed, "errors": errors})
+        result["freedBytes"] += freed
+        result["errors"].extend(errors)
+    return result
+
 def open_path(path: str | None) -> dict:
     target = normalize_path(path)
     if not os.path.exists(target):

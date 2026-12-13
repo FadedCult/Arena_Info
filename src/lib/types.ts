@@ -24,6 +24,8 @@ export type Pc = {
   gpuName: string;
   smartShellHostId: number | null;
   smartShellHost: { id?: number; alias?: string; online?: boolean; inService?: boolean } | null;
+  rustDeskId?: string;
+  cleanupPaths?: string[];
   demo: boolean;
   metrics: Record<string, unknown>;
 };
@@ -123,6 +125,7 @@ export type SettingsResponse = {
     telemetryIntervalSec: number;
     allowLanAdmin: boolean;
     agentKey: string;
+    extensionToken: string;
   };
   smartshell: {
     enabled: boolean;
@@ -132,6 +135,7 @@ export type SettingsResponse = {
     clubId: number | null;
     phone?: string;
   };
+  rustdesk: { path: string; args: string };
   app: { demo: boolean; language: string; minimizeToTray: boolean; startWithSystem: boolean };
   install: { command: string; baseUrl: string; exeAvailable?: boolean };
 };

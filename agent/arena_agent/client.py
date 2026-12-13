@@ -9,7 +9,7 @@ import websockets
 from . import protocol
 from .files import delete as delete_path
 from .files import download as download_path
-from .files import list_dir, open_path, upload as upload_path
+from .files import cleanup_paths, list_dir, open_path, upload as upload_path
 from .metrics import MetricsCollector
 from .power import reboot, shutdown
 from .session_bridge import SessionBridge
@@ -188,6 +188,12 @@ class AgentClient:
                 return
             if action == "files:open":
                 result = await asyncio.get_running_loop().run_in_executor(None, open_path, payload.get("path"))
+                await self._send(protocol.command_result(request_id, True, result))
+                return
+            if action == "cleanup:run":
+                result = await asyncio.get_running_loop().run_in_executor(
+                    None, cleanup_paths, payload.get("paths") or []
+                )
                 await self._send(protocol.command_result(request_id, True, result))
                 return
             await self._send(protocol.command_result(request_id, False, error=f"Неизвестная команда: {action}"))

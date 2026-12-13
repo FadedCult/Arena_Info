@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import time
 
-from . import __version__, system_info
+from . import __version__, rustdesk, system_info
 
 
 def hello(config) -> dict:
@@ -18,6 +18,7 @@ def hello(config) -> dict:
             "version": __version__,
             "platform": info["platform"],
             "os": info["os"],
+            "rustDeskId": rustdesk.get_id(),
         },
     }
 
