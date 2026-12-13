@@ -107,6 +107,10 @@ test("local API, agent WebSocket, logs and installer work end-to-end", async (t)
   }).then((r) => r.json());
   assert.equal(renamed.computer.name, "TEST-PC-RENAMED");
 
+  const installer = await fetch(`${base}/install/agent.ps1`).then((r) => r.text());
+  assert.equal(installer.charCodeAt(0), "p".charCodeAt(0));
+  assert.ok(installer.includes("ArenaInfoAgentSession"));
+
   const zip = await fetch(`${base}/install/agent.zip`);
   assert.equal(zip.status, 200);
   const zipBytes = Buffer.from(await zip.arrayBuffer());

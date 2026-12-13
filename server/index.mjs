@@ -507,7 +507,10 @@ export function createArenaServer({ userDataDir, safeStorage = null, demo = fals
     if (url.pathname === "/install/agent.ps1") {
       const file = path.join(AGENT_SOURCE_DIR, "installer", "install-agent.ps1");
       try {
-        return sendText(res, 200, fs.readFileSync(file, "utf8"), "text/plain; charset=utf-8");
+        // A BOM is needed when PowerShell runs the file with -File, but it breaks
+        // [scriptblock]::Create() in the one-line installer command.
+        const script = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
+        return sendText(res, 200, script, "text/plain; charset=utf-8");
       } catch {
         return sendText(res, 404, "installer not found");
       }
