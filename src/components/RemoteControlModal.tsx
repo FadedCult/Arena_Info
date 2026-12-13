@@ -156,6 +156,7 @@ export function RemoteControlModal({
             <option value={50}>50%</option>
             <option value={60}>60%</option>
             <option value={75}>75%</option>
+            <option value={100}>100%</option>
           </select>
         </label>
         <label>
@@ -164,6 +165,8 @@ export function RemoteControlModal({
             <option value={5}>5</option>
             <option value={8}>8</option>
             <option value={12}>12</option>
+            <option value={30}>30</option>
+            <option value={60}>60</option>
           </select>
         </label>
         <button className="button ghost" type="button" onClick={() => surfaceRef.current?.requestFullscreen?.()}>

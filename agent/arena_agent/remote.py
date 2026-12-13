@@ -5,6 +5,15 @@ import threading
 import time
 from typing import Callable
 
+
+def normalize_stream_options(quality=60, fps=8, max_width=1600) -> tuple[int, int, int]:
+    return (
+        max(20, min(100, int(quality or 60))),
+        max(1, min(60, int(fps or 8))),
+        max(640, min(3840, int(max_width or 1600))),
+    )
+
+
 KEY_MAP = {
     "Enter": "enter",
     "Escape": "esc",
@@ -77,9 +86,7 @@ class ScreenStreamer:
             return {"ok": False, "error": "Для удалённого экрана нужны пакеты mss и Pillow"}
         self.stop()
         self._request_id = request_id
-        self._quality = max(20, min(90, int(quality or 60)))
-        self._fps = max(1, min(20, int(fps or 8)))
-        self._max_width = max(640, min(3840, int(max_width or 1600)))
+        self._quality, self._fps, self._max_width = normalize_stream_options(quality, fps, max_width)
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="arena-screen", daemon=True)
         self._thread.start()
