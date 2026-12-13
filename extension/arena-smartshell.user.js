@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arena Info — SmartShell PC overlay
 // @namespace    https://arena.local/
-// @version      0.1.1
+// @version      0.1.2
 // @description  Метрики и управление игровыми ПК Arena Info в карте клуба SmartShell
 // @match        *://*.smartshell.gg/*
 // @match        *://smartshell.gg/*
