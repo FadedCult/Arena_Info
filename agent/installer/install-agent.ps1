@@ -3,12 +3,14 @@ param(
     [Parameter(Mandatory = $true)][string]$Key,
     [string]$InstallDir = "$env:ProgramData\ArenaInfo\Agent",
     [string]$Name = "",
+    [int]$SessionPort = 17011,
     [switch]$NoSetup
 )
 
 $ErrorActionPreference = "Stop"
 $Server = $Server.TrimEnd("/")
 $TaskName = "ArenaInfoAgent"
+$SessionTaskName = "ArenaInfoAgentSession"
 $LogFile = Join-Path $env:ProgramData "ArenaInfo\install.log"
 
 function Write-Log([string]$Message) {
@@ -72,7 +74,7 @@ if (-not $downloaded -and (Test-Path $exePath)) {
 }
 
 $runTarget = $exePath
-$runArgs = ""
+$setupTarget = $exePath
 if (-not (Test-Path $exePath)) {
     $python = Get-Command python.exe -ErrorAction SilentlyContinue
     if (-not $python) { $python = Get-Command py.exe -ErrorAction SilentlyContinue }
@@ -90,8 +92,18 @@ if (-not (Test-Path $exePath)) {
             Write-Log "pip install skipped: $($_.Exception.Message)"
         }
     }
+    $setupLauncher = Join-Path $InstallDir "run-agent-setup.cmd"
+    @"
+@echo off
+cd /d "$sourceDir"
+"$($python.Source)" -m arena_agent %*
+"@ | Set-Content -Path $setupLauncher -Encoding ASCII
+    $setupTarget = $setupLauncher
+
     $launcher = Join-Path $InstallDir "run-agent.cmd"
     $pythonExe = $python.Source
+    $pythonw = Join-Path (Split-Path $pythonExe) "pythonw.exe"
+    if (Test-Path $pythonw) { $pythonExe = $pythonw }
     @"
 @echo off
 cd /d "$sourceDir"
@@ -105,6 +117,7 @@ $bootstrap = @{
     key = $Key
     name = $Name
     first_run_done = $false
+    session_port = $SessionPort
 } | ConvertTo-Json
 Set-Content -Path (Join-Path $InstallDir "bootstrap.json") -Value $bootstrap -Encoding UTF8
 
@@ -115,25 +128,65 @@ try {
     Write-Log "ACL setup skipped: $($_.Exception.Message)"
 }
 
-if ($NoSetup) { $runArgs = "--headless" }
+if (-not $NoSetup) {
+    Write-Log "Launching first-run setup"
+    try {
+        if ($setupTarget -like "*.cmd") {
+            $nameArg = if ($Name) { " --name `"$Name`"" } else { "" }
+            $argLine = "/c `"$setupTarget`" --server `"$Server`" --key `"$Key`"$nameArg --setup"
+            $setup = Start-Process -FilePath "cmd.exe" -ArgumentList $argLine -Wait -PassThru
+        } else {
+            $setupArgs = "--server `"$Server`" --key `"$Key`" --setup"
+            if ($Name) { $setupArgs += " --name `"$Name`"" }
+            $setup = Start-Process -FilePath $setupTarget -ArgumentList $setupArgs -Wait -PassThru
+        }
+        if ($setup.ExitCode -ne 0) {
+            Write-Log "Setup window exited with code $($setup.ExitCode)"
+        }
+    } catch {
+        Write-Log "Setup window skipped: $($_.Exception.Message)"
+    }
+}
 
-Write-Log "Registering scheduled task $TaskName"
+Write-Log "Registering system agent task $TaskName"
 try {
     Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue | Out-Null
+    Stop-ScheduledTask -TaskName $SessionTaskName -ErrorAction SilentlyContinue | Out-Null
 } catch {}
-if ($runTarget -like "*.cmd") {
-    $action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$runTarget`" $runArgs" -WorkingDirectory $InstallDir
-} else {
-    $action = New-ScheduledTaskAction -Execute $runTarget -Argument $runArgs -WorkingDirectory $InstallDir
-}
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 
-Write-Log "Starting agent"
+if ($runTarget -like "*.cmd") {
+    $coreAction = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$runTarget`" --headless --session-port $SessionPort" -WorkingDirectory $InstallDir
+    $sessionAction = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$runTarget`" --session-helper" -WorkingDirectory $InstallDir
+} else {
+    $coreAction = New-ScheduledTaskAction -Execute $runTarget -Argument "--headless --session-port $SessionPort" -WorkingDirectory $InstallDir
+    $sessionAction = New-ScheduledTaskAction -Execute $runTarget -Argument "--session-helper" -WorkingDirectory $InstallDir
+}
+
+# Core task runs as SYSTEM at boot, so monitoring survives logoff and SmartShell relog.
+$coreTrigger = New-ScheduledTaskTrigger -AtStartup
+$corePrincipal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$coreSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $TaskName -Action $coreAction -Trigger $coreTrigger -Principal $corePrincipal -Settings $coreSettings -Force | Out-Null
+
+# Screen capture and input must run inside the logged-in Windows session.
+# A failure here must not prevent the system agent from starting.
+try {
+    $sessionTrigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+    $sessionPrincipal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
+    $sessionSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+    Register-ScheduledTask -TaskName $SessionTaskName -Action $sessionAction -Trigger $sessionTrigger -Principal $sessionPrincipal -Settings $sessionSettings -Force | Out-Null
+} catch {
+    Write-Log "Session helper task skipped: $($_.Exception.Message)"
+}
+
+Write-Log "Starting system agent and interactive session"
 Start-ScheduledTask -TaskName $TaskName
+try {
+    Start-ScheduledTask -TaskName $SessionTaskName
+} catch {
+    Write-Log "Session helper will start at next user logon: $($_.Exception.Message)"
+}
 Write-Log "Arena Info agent installed successfully"
 Write-Host ""
 Write-Host "Arena Info agent installed." -ForegroundColor Green
-Write-Host "The setup window will appear once. Check the computer name and click Save."
+Write-Host "The system agent starts at boot and reconnects automatically after SmartShell relog."

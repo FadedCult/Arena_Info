@@ -13,12 +13,12 @@ from .client import AgentClient
 from .config import ConfigStore
 
 
-def build_logger(directory: Path):
+def build_logger(directory: Path, filename: str = "agent.log"):
     directory.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("arena-agent")
     logger.setLevel(logging.INFO)
     if not logger.handlers:
-        handler = RotatingFileHandler(directory / "agent.log", maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8")
+        handler = RotatingFileHandler(directory / filename, maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8")
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
         logger.addHandler(handler)
         if sys.stdout is not None:
@@ -41,6 +41,8 @@ def parse_args():
     parser.add_argument("--config-dir", default="", help="Override config directory")
     parser.add_argument("--setup", action="store_true", help="Show the first-run setup window")
     parser.add_argument("--headless", action="store_true", help="Never show UI; accept config and run")
+    parser.add_argument("--session-helper", action="store_true", help="Run the interactive-session screen/input helper")
+    parser.add_argument("--session-port", type=int, default=0, help="Loopback port for the session helper (default 17011)")
     parser.add_argument("--once", action="store_true", help="Collect one metrics sample and print it")
     return parser.parse_args()
 
@@ -48,8 +50,17 @@ def parse_args():
 def main() -> int:
     args = parse_args()
     store = ConfigStore(Path(args.config_dir) if args.config_dir else None)
-    logger, log = build_logger(store.directory)
+    logger, log = build_logger(store.directory, "agent-session.log" if args.session_helper else "agent.log")
     config = store.ensure(args.server, args.key, args.name)
+
+    if args.session_helper:
+        from .session_helper import run_session_helper
+
+        try:
+            asyncio.run(run_session_helper(config, store.directory, log))
+        except (KeyboardInterrupt, asyncio.CancelledError):
+            pass
+        return 0
 
     if args.once:
         from .metrics import MetricsCollector
@@ -89,8 +100,10 @@ def main() -> int:
             print("Не задан ключ агента. Укажите --key или заполните окно настройки.", file=sys.stderr)
         return 2
 
+    if args.session_port:
+        config.session_port = min(65535, max(10001, int(args.session_port)))
     store.save(config)
-    client = AgentClient(config, log)
+    client = AgentClient(config, log, store.directory)
     log("info", f"Агент {config.name} запущен, сервер {config.server_url}")
 
     loop = asyncio.new_event_loop()

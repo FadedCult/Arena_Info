@@ -3,7 +3,6 @@
 .logo {
   width: 164px;
   margin-left: 38px;
-  font-size: 62px;
 }
 
 .pc-grid {
@@ -1061,9 +1060,8 @@
   }
 
   .logo {
-    width: 90px;
+    width: 64px;
     margin-left: 12px;
-    font-size: 34px;
   }
 
   .dashboard.page {

@@ -62,5 +62,7 @@ This repository is the Arena Info local computer-club management system. The ori
 
 - Agent file transfers use 64 MB application limits; the WebSocket payload limit is 128 MB in both `server/agent-hub.mjs` and `agent/arena_agent/client.py`. Keep those limits aligned if large transfers change.
 - In packaged Electron builds `AGENT_SOURCE_DIR` prefers `process.resourcesPath/agent` (extraResources) over the asar copy so a separately built `agent/dist/ArenaAgent.exe` is served by `/install/agent.exe`.
+- The Windows installer creates two tasks: `ArenaInfoAgent` runs the core agent as `SYSTEM` at startup and owns telemetry/files/power/admin WebSocket; `ArenaInfoAgentSession` runs the interactive helper at user logon and owns screen capture/input. The helper talks to the core only over a token-authenticated loopback WebSocket (`127.0.0.1`, default port `17011`, auto-increments if busy). Keep screen/input in the helper so SmartShell relog does not drop the admin connection.
+- The installer launches the one-time setup window synchronously before registering tasks. Background/source-fallback launchers use `pythonw.exe`; setup uses `python.exe` so the installer can wait for the user to save the name.
 - SmartShell phone/password live only in the encrypted secure store. `server/settings-store.mjs` removes legacy `phone`/`password` fields from `settings.json`; do not add them back to settings responses or logs.
 - Run `ELECTRON_RUN_AS_NODE=1 release/<platform>/arena-info /tmp/test-asar.mjs` to smoke-test the packaged server without a display.

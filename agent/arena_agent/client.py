@@ -12,15 +12,15 @@ from .files import download as download_path
 from .files import list_dir, open_path, upload as upload_path
 from .metrics import MetricsCollector
 from .power import reboot, shutdown
-from .remote import ScreenStreamer
+from .session_bridge import SessionBridge
 
 
 class AgentClient:
-    def __init__(self, config, logger=None):
+    def __init__(self, config, logger=None, config_dir=None):
         self.config = config
         self.logger = logger or (lambda level, message, meta=None: None)
         self.collector = MetricsCollector()
-        self.streamer = ScreenStreamer(self._send_frame, self.logger)
+        self.bridge = SessionBridge(config, config_dir or ".", self._send_frame, self.logger)
         self.ws = None
         self.loop: asyncio.AbstractEventLoop | None = None
         self._send_lock = asyncio.Lock()
@@ -52,17 +52,24 @@ class AgentClient:
             pass
 
     async def run_forever(self):
+        try:
+            await self.bridge.start()
+        except Exception as exc:
+            self.logger("error", f"Локальный канал сессии не запущен: {exc}")
         delay = 2.0
-        while not self._stopping:
-            try:
-                await self._connect_once()
-                delay = 2.0
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                self.logger("warn", f"Нет связи с сервером: {self._safe_error(exc)}")
-                await asyncio.sleep(delay)
-                delay = min(30.0, delay * 1.7)
+        try:
+            while not self._stopping:
+                try:
+                    await self._connect_once()
+                    delay = 2.0
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    self.logger("warn", f"Нет связи с сервером: {self._safe_error(exc)}")
+                    await asyncio.sleep(delay)
+                    delay = min(30.0, delay * 1.7)
+        finally:
+            await self.bridge.stop()
 
     async def _connect_once(self):
         if not self.config.key:
@@ -89,7 +96,7 @@ class AgentClient:
                     await sender
                 except (asyncio.CancelledError, Exception):
                     pass
-                self.streamer.stop()
+                await self.bridge.stop_stream()
                 self.ws = None
                 self.logger("warn", "Соединение с админским сервером закрыто")
 
@@ -138,7 +145,7 @@ class AgentClient:
                 shutdown(int(payload.get("delay") or 0))
                 return
             if action == "screen:start":
-                info = self.streamer.start(
+                info = await self.bridge.start_stream(
                     request_id,
                     quality=payload.get("quality", 60),
                     fps=payload.get("fps", 8),
@@ -150,11 +157,11 @@ class AgentClient:
                     await self._send(protocol.command_result(request_id, True, info))
                 return
             if action == "screen:stop":
-                self.streamer.stop()
+                await self.bridge.stop_stream()
                 await self._send(protocol.command_result(request_id, True, {"stopped": True}))
                 return
             if action == "remote:input":
-                result = self.streamer.handle_input(payload)
+                result = await self.bridge.send_input(payload)
                 if not result.get("ok"):
                     self.logger("warn", f"Ввод не выполнен: {result.get('error')}")
                 return
@@ -190,5 +197,4 @@ class AgentClient:
 
     def stop(self):
         self._stopping = True
-        self.streamer.stop()
         self.collector.close()

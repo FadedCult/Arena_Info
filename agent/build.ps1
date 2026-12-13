@@ -13,7 +13,7 @@ $venvPython = Join-Path $root ".venv\Scripts\python.exe"
 & $venvPython -m pip install -r requirements.txt pyinstaller
 
 Write-Host "Building ArenaAgent.exe..."
-& $venvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name ArenaAgent --paths $root --collect-all pynvml --hidden-import win32com.client --hidden-import wmi --hidden-import mss.windows main.py
+& $venvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name ArenaAgent --paths $root --collect-all pynvml --hidden-import win32com.client --hidden-import wmi --hidden-import mss.windows --hidden-import arena_agent.session_bridge --hidden-import arena_agent.session_helper main.py
 
 New-Item -ItemType Directory -Force -Path (Join-Path $root "dist") | Out-Null
 Write-Host ""

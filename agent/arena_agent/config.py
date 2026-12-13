@@ -46,6 +46,13 @@ def websocket_url(server_url: str, key: str) -> str:
     return f"{scheme}://{parsed.netloc}/agent?key={quote(key, safe='')}"
 
 
+def normalize_session_port(value, default: int = 17011) -> int:
+    try:
+        return min(65535, max(10001, int(value or default)))
+    except (TypeError, ValueError):
+        return default
+
+
 @dataclass
 class AgentConfig:
     agent_id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -54,6 +61,7 @@ class AgentConfig:
     key: str = ""
     first_run_done: bool = False
     telemetry_interval_sec: float = 2.0
+    session_port: int = 17011
     version: str = "1.0.0"
 
     @property
@@ -69,6 +77,7 @@ class AgentConfig:
         cfg = cls(**known)
         cfg.server_url = normalize_server_url(cfg.server_url)
         cfg.telemetry_interval_sec = max(1.0, float(cfg.telemetry_interval_sec or 2.0))
+        cfg.session_port = normalize_session_port(cfg.session_port)
         return cfg
 
 
@@ -120,6 +129,7 @@ class ConfigStore:
                 key=key or bootstrap.get("key", ""),
                 name=name or bootstrap.get("name", ""),
                 first_run_done=bool(bootstrap.get("first_run_done", False)),
+                session_port=normalize_session_port(bootstrap.get("session_port")),
             )
         else:
             if not server:
@@ -132,6 +142,8 @@ class ConfigStore:
                 cfg.key = key
             if name:
                 cfg.name = name
+            if bootstrap.get("session_port"):
+                cfg.session_port = normalize_session_port(bootstrap["session_port"])
         if not cfg.name:
             cfg.name = os.environ.get("COMPUTERNAME") or (os.uname().nodename if hasattr(os, "uname") else "PC")
         return cfg

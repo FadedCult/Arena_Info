@@ -1,12 +1,12 @@
+import logoUrl from "../../logo.svg";
 import { icons } from "../lib/assets";
 
 export type Page = "computers" | "logs" | "settings";
 
 function Logo() {
   return (
-    <div className="logo" aria-label="Arena info">
-      <span>Arena</span>
-      <span>info</span>
+    <div className="logo">
+      <img className="logo-image" src={logoUrl} alt="Arena info" />
     </div>
   );
 }
