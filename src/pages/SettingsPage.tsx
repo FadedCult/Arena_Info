@@ -94,7 +94,7 @@ function GeneralSettings({
         <label className="field">
           <span>Аргументы запуска RustDesk</span>
           <input value={rustdeskArgs} onChange={(event) => setRustdeskArgs(event.target.value)} />
-          <small>Шаблон: --connect {id}. {id} заменяется на RustDesk ID компьютера.</small>
+          <small>{"Шаблон: --connect {id}. {id} заменяется на RustDesk ID компьютера."}</small>
         </label>
       </div>
       <div className="settings-actions">
