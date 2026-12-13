@@ -20,6 +20,13 @@ if (!gotLock) {
   });
 }
 
+function resetWindowZoom() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const contents = mainWindow.webContents;
+  if (contents.getZoomFactor() !== 1) contents.setZoomFactor(1);
+  if (contents.getZoomLevel() !== 0) contents.setZoomLevel(0);
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1600,
@@ -35,10 +42,13 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      zoomFactor: 1,
     },
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.webContents.on("did-finish-load", resetWindowZoom);
+  mainWindow.webContents.on("zoom-changed", resetWindowZoom);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("http://") || url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
