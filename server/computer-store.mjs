@@ -78,6 +78,22 @@ function demoComputer(index) {
   };
 }
 
+function firstNumber(...values) {
+  for (const value of values) {
+    const number = Number(value);
+    if (Number.isFinite(number)) return number;
+  }
+  return 0;
+}
+
+function networkRates(metrics) {
+  const network = metrics?.network || {};
+  return {
+    down: firstNumber(network.downMbps, network.down, network.rxMbps, network.downloadMbps),
+    up: firstNumber(network.upMbps, network.up, network.txMbps, network.uploadMbps),
+  };
+}
+
 export function flattenComputer(c) {
   const m = c.metrics || {};
   const disks = Array.isArray(m.disks) ? m.disks : [];
@@ -86,6 +102,7 @@ export function flattenComputer(c) {
   const fanRpm = Math.max(0, ...fans.map((f) => Number(f.rpm) || 0), Number(m.gpu?.fanRpm) || 0);
   const diskC = findDisk("C");
   const diskD = findDisk("D");
+  const network = networkRates(m);
   return {
     id: c.id,
     name: c.name || c.hostname || c.id,
@@ -109,8 +126,8 @@ export function flattenComputer(c) {
     diskC: round(diskC?.percent || 0),
     diskD: diskD ? round(diskD.percent || 0) : null,
     hasDiskD: Boolean(diskD),
-    down: round(m.network?.downMbps || 0, 2),
-    up: round(m.network?.upMbps || 0, 2),
+    down: round(network.down, 2),
+    up: round(network.up, 2),
     uptimeSec: Number(m.uptimeSec || 0),
     cpuName: m.cpu?.name || "",
     gpuName: m.gpu?.name || "",
@@ -286,10 +303,9 @@ export function createComputerStore({ dir, demo = false }) {
   }
 
   function list() {
-    return [...map.values()].map(flattenComputer).sort((a, b) => {
-      if (a.online !== b.online) return a.online ? -1 : 1;
-      return a.name.localeCompare(b.name, "ru");
-    });
+    return [...map.values()]
+      .map(flattenComputer)
+      .sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true, sensitivity: "base" }));
   }
 
   function summary() {
@@ -300,8 +316,8 @@ export function createComputerStore({ dir, demo = false }) {
 
   function aggregate() {
     const online = [...map.values()].filter((c) => c.online);
-    const down = online.reduce((sum, c) => sum + (Number(c.metrics?.network?.downMbps) || 0), 0);
-    const up = online.reduce((sum, c) => sum + (Number(c.metrics?.network?.upMbps) || 0), 0);
+    const down = online.reduce((sum, c) => sum + networkRates(c.metrics).down, 0);
+    const up = online.reduce((sum, c) => sum + networkRates(c.metrics).up, 0);
     return { down: round(down, 2), up: round(up, 2), online: online.length };
   }
 

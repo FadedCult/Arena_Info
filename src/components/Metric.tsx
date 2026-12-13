@@ -29,7 +29,7 @@ export function Metric({
   power?: number;
 }) {
   return (
-    <div className="metric">
+    <div className={`metric ${pct !== undefined ? "load" : "value"}`}>
       <img className="m-icon" src={icon} alt="" />
       <span className="m-label">{label}</span>
       {pct !== undefined ? (

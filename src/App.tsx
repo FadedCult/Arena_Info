@@ -12,24 +12,7 @@ import { LogsPage } from "./pages/LogsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import type { Pc } from "./lib/types";
 
-function useDesktopScale() {
-  const getScale = () => {
-    if (typeof window === "undefined" || window.innerWidth <= 1280) return 1;
-    return Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-  };
-  const [scale, setScale] = useState(getScale);
-
-  useEffect(() => {
-    const update = () => setScale(getScale());
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  return scale;
-}
-
 export default function App() {
-  const scale = useDesktopScale();
   const { state, connected, fallback, error, refresh } = useArenaState();
   const [page, setPage] = useState<Page>("computers");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -117,7 +100,7 @@ export default function App() {
 
   return (
     <main className="viewport">
-      <div className="app-stage" style={{ transform: `scale(${scale})` }}>
+      <div className={`app-stage ${page === "computers" && panelOpen && selectedPc ? "panel-open" : ""}`}>
         <div className="topbar" />
         <Sidebar page={page} onNavigate={setPage} />
 

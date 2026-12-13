@@ -93,11 +93,11 @@ export function NetworkGraph({ aggregate }: { aggregate: Aggregate }) {
       <span className="graph-title">Сеть</span>
       <span className="graph-speed up">
         <img src={icons.graphUp} alt="" />
-        {formatNumber(aggregate.up, 1)} Mbit/s
+        {formatNumber(aggregate.up, 2)} Mbit/s
       </span>
       <span className="graph-speed down">
         <img src={icons.graphDown} alt="" />
-        {formatNumber(aggregate.down, 1)} Mbit/s
+        {formatNumber(aggregate.down, 2)} Mbit/s
       </span>
       <img className="graph-glow" src={icons.graphGlow} alt="" />
       <canvas ref={canvasRef} className="graph-canvas" aria-hidden="true" />

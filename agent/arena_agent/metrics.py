@@ -2,12 +2,30 @@ from __future__ import annotations
 
 import platform
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import psutil
 
 from . import system_info
 from .sensors import SensorHelper
+
+
+def network_counters():
+    counters = psutil.net_io_counters()
+    if counters and (int(counters.bytes_recv) or int(counters.bytes_sent)):
+        return counters
+    # Some Windows adapters report zero in the aggregate view while their
+    # per-interface counters are populated.
+    try:
+        per_interface = psutil.net_io_counters(pernic=True) or {}
+        received = sum(int(item.bytes_recv) for item in per_interface.values() if item)
+        sent = sum(int(item.bytes_sent) for item in per_interface.values() if item)
+        if received or sent:
+            return SimpleNamespace(bytes_recv=received, bytes_sent=sent)
+    except Exception:
+        pass
+    return counters
 
 
 def normalize_mount(mountpoint: str) -> str:
@@ -265,7 +283,7 @@ class MetricsCollector:
     def collect(self) -> dict[str, Any]:
         now = time.monotonic()
         try:
-            counters = psutil.net_io_counters()
+            counters = network_counters()
             down, up, self._prev_net = compute_network_rates(self._prev_net, counters, now)
         except Exception:
             down, up = 0.0, 0.0

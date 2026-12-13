@@ -41,6 +41,12 @@ test("agent hello, metrics, rename, mapping and aggregate", () => {
   assert.equal(flat.hasDiskD, false);
   assert.deepEqual(store.aggregate(), { down: 2, up: 4, online: 1 });
 
+  store.updateMetrics(c.id, {
+    network: { down: 1.5, up: 0.25 },
+  });
+  assert.deepEqual(store.aggregate(), { down: 1.5, up: 0.25, online: 1 });
+  assert.equal(flattenComputer(store.findById(c.id)).down, 1.5);
+
   store.rename(c.id, "GAME-ALPHA");
   assert.equal(store.findById(c.id).name, "GAME-ALPHA");
   store.mapSmartShell(c.id, 123, { id: 123, alias: "alpha" });
@@ -51,4 +57,11 @@ test("agent hello, metrics, rename, mapping and aggregate", () => {
   const second = store.upsertHello({ agentId: "agent-2", name: "GAME-01", hostname: "GAME-01" }, "192.168.1.21");
   assert.equal(second.id, "agent-2");
   assert.equal(store.summary().total, 2);
+
+  store.upsertHello({ agentId: "agent-13", name: "PC-13", hostname: "PC-13" }, "192.168.1.33");
+  store.upsertHello({ agentId: "agent-2n", name: "PC-2", hostname: "PC-2" }, "192.168.1.22");
+  assert.deepEqual(
+    store.list().map((item) => item.name),
+    ["alpha", "GAME-01", "PC-2", "PC-13"],
+  );
 });

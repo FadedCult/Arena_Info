@@ -56,7 +56,7 @@ This repository is the Arena Info local computer-club management system. The ori
 - Runtime ports intentionally stay above `10000`; `17001` is the default. The server increments the port when it is occupied.
 - SmartShell is optional. The worker runs in `server/smartshell/worker.mjs`; credentials and tokens are stored through `server/secure-store.mjs`. Never log or return SmartShell passwords or tokens.
 - The local hardware metrics are always collected by the Python agent. SmartShell host data is only supplementary and must not overwrite CPU/GPU/fan/disk telemetry.
-- The UI is a fixed 1920x1080 design scaled to the desktop window, with a mobile layout at 1280 px and below. Keep the Figma visual language when editing.
+- The UI is fluid and fills the desktop window (the old 1920x1080 scale transform was removed). PC cards keep a 370 px maximum width in a responsive auto-fill grid; the mobile layout starts at 1280 px. Keep the Figma visual language when editing.
 
 ## Runtime gotchas
 

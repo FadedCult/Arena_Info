@@ -1171,3 +1171,352 @@
     width: 100%;
   }
 }
+
+/* Fluid application shell. The old design used a fixed 1920x1080 canvas and
+   scaled it down, which produced letterboxing and unreadable text on resize. */
+:root {
+  --sidebar-width: 240px;
+  --topbar-height: 80px;
+}
+
+.viewport {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-stage {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  transform: none !important;
+  background: #0e0f14;
+}
+
+.topbar {
+  left: var(--sidebar-width);
+  right: 0;
+  height: var(--topbar-height);
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+}
+
+.dashboard {
+  position: absolute;
+  inset: var(--topbar-height) 0 0 var(--sidebar-width);
+  padding: 24px 28px 32px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(175, 218, 53, 0.45) transparent;
+}
+
+.dashboard::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dashboard::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: rgba(175, 218, 53, 0.35);
+}
+
+.computers-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.summaries {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(140px, 220px));
+  gap: 20px;
+}
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #747480;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sort-control select {
+  height: 36px;
+  padding: 0 32px 0 11px;
+  border: 1px solid rgba(230, 230, 230, 0.08);
+  border-radius: 7px;
+  outline: 0;
+  color: #d8d8dc;
+  background: #171622;
+  font: inherit;
+}
+
+.sort-control select:focus {
+  border-color: rgba(175, 218, 53, 0.55);
+}
+
+.pc-grid {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 370px));
+  justify-content: start;
+  gap: 16px;
+  height: auto;
+  max-height: none;
+  padding-right: 0;
+  overflow: visible;
+}
+
+.pc-card {
+  width: 100%;
+  max-width: 370px;
+  height: 240px;
+}
+
+.pc-metrics {
+  left: 150px;
+  width: calc(100% - 168px);
+}
+
+/* The original card used absolute offsets for every metric. A small grid keeps
+   the same visual order while allowing the card to stretch or shrink. */
+.pc-card .metric {
+  display: grid;
+  gap: 3px;
+  height: 20px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.pc-card .metric.load {
+  grid-template-columns: 14px 40px 42px 42px minmax(20px, 1fr);
+}
+
+.pc-card .metric.value {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+}
+
+.pc-card .metric > * {
+  position: static;
+  transform: none;
+}
+
+.pc-card .metric .m-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pc-card .metric .m-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-card .metric.value .m-val {
+  grid-column: auto;
+  justify-self: end;
+}
+
+.pc-card .metric .bar {
+  width: auto;
+  height: 6px;
+}
+
+.pc-card .metric.net {
+  display: flex;
+  gap: 3px;
+}
+
+.pc-card .metric.net .net-value {
+  flex: 1;
+  min-width: 0;
+}
+
+.pc-card .metric.net .net-value b {
+  font-size: 11px;
+}
+
+.pc-card .metric.net .net-value small {
+  font-size: 8px;
+}
+
+.network-graph {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 370px;
+  max-width: 100%;
+  margin-top: 24px;
+}
+
+.network-graph .graph-canvas,
+.network-graph .graph-line {
+  width: 100%;
+}
+
+.control-panel {
+  left: auto;
+  right: 28px;
+  top: 206px;
+  width: 461px;
+  max-height: calc(100dvh - 230px);
+}
+
+.control-body .metric.net {
+  gap: 10px;
+}
+
+.app-stage.panel-open .dashboard {
+  padding-right: 505px;
+}
+
+@media (max-width: 1280px) {
+  .viewport {
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
+  .app-stage {
+    position: relative;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    padding: 82px 16px 24px;
+    overflow: visible;
+  }
+
+  .topbar {
+    position: fixed;
+    left: 0;
+    width: 100%;
+  }
+
+  .sidebar {
+    position: fixed;
+    width: 100%;
+  }
+
+  .dashboard {
+    position: static;
+    inset: auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .dashboard.page {
+    padding: 16px 0 24px;
+  }
+
+  .computers-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .summaries {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sort-control {
+    justify-content: flex-end;
+  }
+
+  .pc-grid {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .pc-card {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  .network-graph {
+    width: 100%;
+    max-width: 370px;
+    margin: 16px auto 0;
+  }
+
+  .control-panel {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    width: min(100%, 461px);
+    height: 620px;
+    max-height: none;
+    margin: 16px auto 0;
+  }
+
+  .app-stage.panel-open .dashboard {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 410px) {
+  .pc-picture {
+    display: none;
+  }
+
+  .pc-metrics {
+    left: 16px;
+    width: calc(100% - 32px);
+  }
+
+  .pc-card .metric.load {
+    grid-template-columns: 14px 38px 42px 40px minmax(14px, 1fr);
+  }
+
+  .sort-control {
+    justify-content: space-between;
+  }
+}
+
+.control-body .metric.net .net-value.down {
+  margin-left: auto;
+}
+
+@media (max-width: 410px) {
+  .summaries {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.control-panel {
+  overflow: auto;
+}
+
+.control-body .metric.net {
+  justify-content: space-between;
+}
+
+.control-body .metric.net .net-value.down {
+  margin-left: 0;
+}
+
+.pc-card .metric.net {
+  gap: 6px;
+}
+
+.pc-card .metric.net .net-value.down {
+  justify-content: flex-end;
+}
