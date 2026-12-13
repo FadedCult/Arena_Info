@@ -9,6 +9,7 @@ test("settings store generates secrets, merges updates and hides them from publi
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "arena-settings-"));
   const store = createSettingsStore({ dir, demo: false, port: 17001 });
   const initial = store.get();
+  assert.equal(initial.smartshell.endpoint, "https://billing.smartshell.gg/api/graphql");
   assert.ok(initial.server.agentKey.length > 10);
   assert.ok(initial.server.adminToken.length > 10);
 
@@ -31,6 +32,9 @@ test("settings store generates secrets, merges updates and hides them from publi
   const raw = fs.readFileSync(path.join(dir, "settings.json"), "utf8");
   assert.ok(!raw.includes("79990000000"));
   assert.ok(!raw.includes("secret"));
+
+  store.update({ smartshell: { endpoint: "https://owner.smartshell.gg/api/graphql" } });
+  assert.equal(store.get().smartshell.endpoint, "https://billing.smartshell.gg/api/graphql");
 
   const oldKey = store.get().server.agentKey;
   store.rotateAgentKey();

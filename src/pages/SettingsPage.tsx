@@ -273,7 +273,7 @@ function SmartShellSettings({
         <label className="field wide">
           <span>GraphQL endpoint</span>
           <input value={endpoint} onChange={(event) => setEndpoint(event.target.value)} spellCheck={false} />
-          <small>Официальный адрес: https://owner.smartshell.gg/api/graphql. Меняйте только при необходимости.</small>
+          <small>Официальный адрес: https://billing.smartshell.gg/api/graphql. Меняйте только при необходимости.</small>
         </label>
         <label className="field checkbox-field">
           <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />

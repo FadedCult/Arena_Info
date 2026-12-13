@@ -3,7 +3,7 @@ import { getOperation } from "./operations.mjs";
 import { CLUB_QUERY, HOSTS_QUERY, LOGIN_MUTATION, MY_CLUBS_QUERY, USER_CLUBS_QUERY } from "./queries.mjs";
 
 let config = {
-  endpoint: "https://owner.smartshell.gg/api/graphql",
+  endpoint: "https://billing.smartshell.gg/api/graphql",
   syncIntervalSec: 120,
   autoConnect: true,
   clubId: null,

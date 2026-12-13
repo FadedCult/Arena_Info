@@ -28,6 +28,21 @@ test("GraphQL client sends the documented bearer header and returns data", async
   assert.equal(captured.options.method, "POST");
 });
 
+test("GraphQL client appends the operation name for SmartShell routing", async () => {
+  let captured = null;
+  await withFetch(
+    async (url) => {
+      captured = url;
+      return new Response(JSON.stringify({ data: { ok: true } }), { status: 200 });
+    },
+    async () => {
+      const client = createGraphQLClient({ endpoint: "http://smart.test/graphql", maxPerMinute: 10_000 });
+      await client.request({ query: "query Login { ok }", operationName: "Login" });
+    },
+  );
+  assert.equal(captured, "http://smart.test/graphql?op=Login");
+});
+
 test("GraphQL auth errors are surfaced as SmartShellAuthError", async () => {
   await withFetch(
     async () => new Response(JSON.stringify({ errors: [{ message: "token expired" }] }), { status: 200 }),

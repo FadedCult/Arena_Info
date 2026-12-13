@@ -1,7 +1,7 @@
 import path from "node:path";
 import { readJson, uuid, writeJsonAtomic } from "./util.mjs";
 
-export const DEFAULT_SMARTSHELL_ENDPOINT = "https://owner.smartshell.gg/api/graphql";
+export const DEFAULT_SMARTSHELL_ENDPOINT = "https://billing.smartshell.gg/api/graphql";
 
 export function defaultSettings({ demo = false, port = 17001 } = {}) {
   return {
@@ -62,6 +62,9 @@ export function createSettingsStore({ dir, demo = false, port = 17001 }) {
     next.server.port = Math.min(65535, Math.max(10001, Number(next.server.port) || port));
     next.server.telemetryIntervalSec = Math.min(60, Math.max(1, Number(next.server.telemetryIntervalSec) || 2));
     next.smartshell.syncIntervalSec = Math.min(3600, Math.max(60, Number(next.smartshell.syncIntervalSec) || 120));
+    if (next.smartshell.endpoint === "https://owner.smartshell.gg/api/graphql") {
+      next.smartshell.endpoint = DEFAULT_SMARTSHELL_ENDPOINT;
+    }
     return next;
   }
 

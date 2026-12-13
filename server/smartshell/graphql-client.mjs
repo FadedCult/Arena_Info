@@ -20,6 +20,25 @@ export class SmartShellAuthError extends SmartShellError {
 
 const AUTH_MESSAGE = /(token|auth|unauthor|forbidden|expired|jwt|access|permitted)/i;
 
+function authDetail(body) {
+  if (Array.isArray(body?.errors)) {
+    const messages = body.errors.map((error) => error?.message).filter(Boolean);
+    if (messages.length) return messages.join("; ");
+  }
+  return body?.message || body?.error || "";
+}
+
+function requestUrl(endpoint, operationName) {
+  if (!operationName) return endpoint;
+  try {
+    const url = new URL(endpoint);
+    url.searchParams.set("op", operationName);
+    return url.toString();
+  } catch {
+    return endpoint;
+  }
+}
+
 export function createGraphQLClient({ endpoint, logger = null, maxPerMinute = 18 }) {
   const limiter = new RateLimiter({ maxPerMinute, minIntervalMs: Math.ceil(60_000 / maxPerMinute) + 250 });
 
@@ -32,7 +51,7 @@ export function createGraphQLClient({ endpoint, logger = null, maxPerMinute = 18
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(requestUrl(endpoint, operationName), {
         method: "POST",
         headers,
         body: JSON.stringify(operationName ? { query, variables, operationName } : { query, variables }),
@@ -46,8 +65,9 @@ export function createGraphQLClient({ endpoint, logger = null, maxPerMinute = 18
         body = { raw: text.slice(0, 500) };
       }
       if (res.status === 401 || res.status === 403) {
+        const detail = authDetail(body);
         throw new SmartShellAuthError(
-          `SmartShell отклонил токен${operationName ? ` (${operationName})` : ""}`,
+          `SmartShell отклонил токен${operationName ? ` (${operationName})` : ""}${detail ? `: ${detail}` : ""}`,
           body,
         );
       }

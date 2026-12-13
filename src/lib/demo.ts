@@ -91,7 +91,7 @@ export function makeDemoState(): ArenaState {
       lastSyncAt: null,
       lastError: null,
       stale: false,
-      endpoint: "https://owner.smartshell.gg/api/graphql",
+      endpoint: "https://billing.smartshell.gg/api/graphql",
       workerRunning: false,
     },
     install: {
