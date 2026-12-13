@@ -25,7 +25,7 @@ function authDetail(body) {
     const messages = body.errors.map((error) => error?.message).filter(Boolean);
     if (messages.length) return messages.join("; ");
   }
-  return body?.message || body?.error || "";
+  return body?.message || body?.error || (body?.raw ? String(body.raw).slice(0, 300) : "");
 }
 
 function requestUrl(endpoint, operationName) {
@@ -46,6 +46,11 @@ export function createGraphQLClient({ endpoint, logger = null, maxPerMinute = 18
     const headers = {
       "content-type": "application/json",
       accept: "application/json",
+      "accept-language": "ru-RU,ru;q=0.9,en;q=0.8",
+      origin: "https://admin.smartshell.gg",
+      referer: "https://admin.smartshell.gg/",
+      "user-agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     };
     if (token) headers.authorization = `Bearer ${token}`;
     const controller = new AbortController();
