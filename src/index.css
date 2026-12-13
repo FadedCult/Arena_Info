@@ -315,8 +315,8 @@
   --lx: 26px;
   --tx: 72px;
   --px: 97px;
-  --bx: 131px;
-  --bw: 70px;
+  --bx: 100px;
+  --bw: 62px;
   --bh: 6px;
   --vx: 131px;
   position: relative;
@@ -341,18 +341,6 @@
 
 .metric .m-label {
   left: var(--lx);
-}
-
-.metric .m-detail {
-  margin-left: 6px;
-  color: #8f8f9a;
-  font-size: 9px;
-  letter-spacing: 0;
-}
-
-.control-body .metric .m-detail {
-  margin-left: 9px;
-  font-size: 12px;
 }
 
 .pc-power {
@@ -389,6 +377,12 @@
 .metric .m-pct {
   left: var(--px);
   font-family: "Inter:Medium", sans-serif;
+}
+
+.metric .m-power {
+  left: var(--wx, 240px);
+  font-family: "Inter:Medium", sans-serif;
+  color: #edf4fa;
 }
 
 .metric .m-val {
@@ -586,10 +580,11 @@
   --ic: 21.6px;
   --ix: 0px;
   --lx: 37.5px;
-  --tx: 195.5px;
+  --tx: 190px;
   --px: 233px;
-  --bx: 284px;
-  --bw: 105px;
+  --wx: 240px;
+  --bx: 315px;
+  --bw: 74px;
   --bh: 9px;
   --vx: 195px;
 }
@@ -606,6 +601,19 @@
 
 .control-body .metric.net .m-label {
   font-size: 21px;
+}
+
+.control-body .metric.net .net-value b {
+  font-size: 18px;
+}
+
+.control-body .metric.net .net-value small {
+  font-size: 11px;
+}
+
+.control-body .metric.net .net-value img {
+  width: 18px;
+  height: 18px;
 }
 
 .control-body .metric:last-of-type {

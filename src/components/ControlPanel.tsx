@@ -38,7 +38,6 @@ export function ControlPanel({
           temp={pc.gpuTemp}
           pct={pc.gpu}
           power={pc.gpuPower}
-          detail={pc.gpuHotspot ? `Hotspot ${Math.round(pc.gpuHotspot)}°` : undefined}
           tone="green"
         />
         <Metric
