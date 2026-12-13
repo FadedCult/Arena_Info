@@ -116,6 +116,46 @@ Get-Item agent\dist\ArenaAgent.exe | Select-Object FullName, Length, LastWriteTi
 - Антивирус удаляет собранный exe — добавьте папку сборки в исключения или подпишите `ArenaAgent.exe` сертификатом.
 - Предупреждение про `pynvml` при сборке не мешает работе: пакет `nvidia-ml-py` предоставляет модуль `pynvml`.
 
+#### Если `pypi.org` недоступен
+
+Ошибки `ReadTimeoutError` и `Connection broken` означают, что компьютер сборки не может достучаться до PyPI. Это не ошибка кода агента. Проверить доступность можно командой `Test-NetConnection pypi.org -Port 443`. Есть четыре варианта:
+
+1. Собрать через GitHub Actions. В репозитории откройте **Actions → Build ArenaAgent.exe → Run workflow**, дождитесь окончания и скачайте artifact `ArenaAgent-windows-x64`. Windows-раннер GitHub имеет доступ к PyPI, а ваш клубный компьютер — нет. Сборка также запускается автоматически при push изменений в `agent/**`.
+2. Собрать офлайн из wheel-файлов. На Windows-компьютере с интернетом выполните:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\download-wheels.ps1
+```
+
+Скрипт скачает wheel-файлы в `agent\wheels`. Перенесите папку `agent\wheels` на компьютер без интернета и выполните:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1 -WheelDir agent\wheels
+```
+
+3. Использовать внутреннее PyPI-зеркало:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1 `
+  -PipIndexUrl "http://192.168.1.10:8081/repository/pypi/simple" `
+  -PipTrustedHost "192.168.1.10"
+```
+
+4. Указать корпоративный прокси перед запуском сборки:
+
+```powershell
+$env:HTTPS_PROXY = "http://proxy.company.local:3128"
+$env:HTTP_PROXY = "http://proxy.company.local:3128"
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1
+```
+
+Скрипт сборки больше не обновляет `pip` без необходимости и повторяет запросы к PyPI с таймаутом 60 секунд. Параметры можно изменить:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\build.ps1 `
+  -PipTimeout 120 -PipRetries 10
+```
+
 Требования к игровому компьютеру:
 
 - Windows 10/11, Python 3.11+ — если на сервере ещё нет готового `ArenaAgent.exe`.
