@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arena Info — SmartShell PC overlay
 // @namespace    https://arena.local/
-// @version      0.1.0
+// @version      0.1.1
 // @description  Метрики и управление игровыми ПК Arena Info в карте клуба SmartShell
 // @match        *://*.smartshell.gg/*
 // @match        *://smartshell.gg/*
@@ -104,6 +104,11 @@
     return value === null || value === undefined || Number(value) === 0 ? "—" : `${value}${suffix}`;
   }
 
+  function bar(value) {
+    const pct = Math.max(0, Math.min(100, Number(value) || 0));
+    return `<span class="bar"><i style="width:${pct}%"></i></span>`;
+  }
+
   function panelHtml(computer, hostId) {
     if (!computer) {
       return `<div class="panel"><div class="head"><span class="brand">ARENA</span><span class="badge off">НЕ СОПОСТАВЛЕН</span></div>
@@ -111,7 +116,8 @@
         <div class="muted small">Проверьте сопоставление хоста в настройках Arena Core.</div></div>`;
     }
     const online = Boolean(computer.online);
-    const diskD = computer.hasDiskD ? `<span>D: ${metric(computer.diskD)}</span>` : "";
+    const diskD = computer.hasDiskD ? `<div class="row"><span class="label">Диск D:</span><b class="wide">${metric(computer.diskD)}</b></div>` : "";
+    const totalPower = Number(computer.powerTotal) || (Number(computer.cpuPower) || 0) + (Number(computer.gpuPower) || 0);
     const rustDesk = computer.rustDeskId
       ? `<button data-action="rustdesk">Управление RustDesk</button>`
       : `<button data-action="set-rustdesk" class="ghost">Задать RustDesk ID</button>`;
@@ -120,14 +126,14 @@
       : `<button class="ghost" disabled title="Папки очистки ещё не заданы">Очистка диска</button>`;
     return `<div class="panel">
       <div class="head"><span class="brand">ARENA</span><span class="badge ${online ? "on" : "off"}">${online ? "ОНЛАЙН" : "ОФЛАЙН"}</span></div>
-      <div class="name">${escapeHtml(computer.name || computer.hostname || computer.id)} <span class="muted small">${escapeHtml(computer.ip || "")}</span></div>
+      <div class="name">${escapeHtml(computer.name || computer.hostname || computer.id)} <span class="muted small">${escapeHtml(computer.ip || "")}</span>${totalPower ? `<span class="power-badge">${Math.round(totalPower)} Вт</span>` : ""}</div>
       <div class="metrics">
-        <span>CPU ${metric(computer.cpuTemp, "°C")} · ${metric(computer.cpu)} · ${metric(computer.cpuPower, " Вт")}</span>
-        <span>GPU ${metric(computer.gpuTemp, "°C")} · ${metric(computer.gpu)} · ${metric(computer.gpuPower, " Вт")}</span>
-        <span>Вент. CPU ${computer.fan ? `${computer.fan} RPM` : "—"}${computer.gpuFan ? ` · GPU ${computer.gpuFan} RPM` : ""}</span>
-        ${computer.gpuHotspot ? `<span>GPU hotspot ${metric(computer.gpuHotspot, "°C")}</span>` : ""}
-        <span>C: ${metric(computer.diskC)} ${diskD}</span>
-        <span>Сеть ↓ ${metric(computer.down, " Мбит/с")} ↑ ${metric(computer.up, " Мбит/с")}</span>
+        <div class="row"><span class="label">CPU</span><b>${metric(computer.cpuTemp, "°")}</b><b>${metric(computer.cpuPower, " Вт")}</b>${bar(computer.cpu)}</div>
+        <div class="row"><span class="label">GPU</span><b>${metric(computer.gpuTemp, "°")}</b><b>${metric(computer.gpuPower, " Вт")}</b>${bar(computer.gpu)}</div>
+        <div class="row"><span class="label">Вент.</span><b class="wide">${computer.fan ? `${computer.fan} RPM` : "—"}</b></div>
+        <div class="row"><span class="label">Диск C:</span><b class="wide">${metric(computer.diskC)}</b></div>
+        ${diskD}
+        <div class="row net"><span class="label">Сеть</span><span class="net-value">↓ ${metric(computer.down, " Мбит/с")}</span><span class="net-value">↑ ${metric(computer.up, " Мбит/с")}</span></div>
       </div>
       <div class="actions">
         ${rustDesk}
@@ -212,11 +218,19 @@
       .badge { border-radius:999px; padding:2px 7px; font-size:9px; font-weight:700; letter-spacing:.04em; }
       .badge.on { color:#afda35; background:rgba(175,218,53,.12); }
       .badge.off { color:#ff777a; background:rgba(255,56,60,.12); }
-      .name { margin:6px 0; font-weight:700; font-size:14px; }
+      .name { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0; font-weight:700; font-size:14px; }
+      .power-badge { border-radius:999px; padding:2px 7px; color:#afda35; background:rgba(175,218,53,.12); font-size:11px; font-weight:600; }
       .muted { color:#8b8b98; }
       .small { font-size:10px; font-weight:400; }
-      .metrics { display:grid; grid-template-columns:1fr 1fr; gap:3px 10px; margin:8px 0 10px; color:#c7c7d2; }
-      .metrics span:nth-child(5) { grid-column:1 / -1; }
+      .metrics { display:grid; gap:4px; margin:8px 0 10px; color:#c7c7d2; }
+      .row { display:grid; grid-template-columns:50px 52px 54px 1fr; align-items:center; gap:6px; min-height:20px; }
+      .row .label { color:#b3b3b3; font-size:12px; }
+      .row b { color:#edf4fa; font-size:14px; font-weight:500; letter-spacing:-.02em; }
+      .row b.wide { grid-column:2 / -1; }
+      .bar { display:block; width:100%; height:6px; overflow:hidden; border-radius:999px; background:rgba(179,179,179,.25); }
+      .bar i { display:block; height:100%; border-radius:inherit; background:rgba(52,199,89,.75); }
+      .row.net { grid-template-columns:50px 1fr 1fr; }
+      .net-value { color:#edf4fa; font-size:14px; font-weight:500; white-space:nowrap; }
       .actions { display:flex; flex-wrap:wrap; gap:5px; }
       button { appearance:none; border:1px solid rgba(255,255,255,.14); border-radius:5px; background:#202033; color:#eee; padding:5px 8px; font:11px Inter,"Segoe UI",sans-serif; cursor:pointer; }
       button:hover { border-color:#afda35; color:#fff; }
