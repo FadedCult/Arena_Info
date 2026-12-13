@@ -161,9 +161,12 @@ class AgentClient:
                 await self._send(protocol.command_result(request_id, True, {"stopped": True}))
                 return
             if action == "remote:input":
+                kind = str(payload.get("kind") or "")
+                if kind and kind != "mouse_move":
+                    self.logger("info", f"Ввод с админки: {kind}")
                 result = await self.bridge.send_input(payload)
                 if not result.get("ok"):
-                    self.logger("warn", f"Ввод не выполнен: {result.get('error')}")
+                    self.logger("warn", f"Ввод не выполнен ({kind or 'unknown'}): {result.get('error')}")
                 return
             if action == "files:list":
                 result = await asyncio.get_running_loop().run_in_executor(None, list_dir, payload.get("path"))

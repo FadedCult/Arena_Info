@@ -35,11 +35,14 @@ async def _handle_command(ws, message: dict, streamer: ScreenStreamer, logger) -
         await _send(ws, protocol.command_result(request_id, True, {"stopped": True}))
         return
     if action == "remote:input":
+        kind = str(payload.get("kind") or "")
         result = streamer.handle_input(payload)
         if request_id:
             await _send(ws, protocol.command_result(request_id, bool(result.get("ok")), error=result.get("error")))
         elif not result.get("ok"):
-            logger("warn", f"Ввод не выполнен: {result.get('error')}")
+            logger("warn", f"Ввод не выполнен ({kind or 'unknown'}): {result.get('error')}")
+        elif kind and kind != "mouse_move":
+            logger("info", f"Сессия получила ввод: {kind}")
         return
     await _send(ws, protocol.command_result(request_id, False, error=f"Неизвестная команда сессии: {action}"))
 
