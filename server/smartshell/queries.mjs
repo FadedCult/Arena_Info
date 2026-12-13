@@ -1,3 +1,11 @@
+export const USER_CLUBS_QUERY = /* GraphQL */ `
+  query UserClubs($login: String!, $password: String!) {
+    userClubs(input: { login: $login, password: $password }) {
+      id
+    }
+  }
+`;
+
 export const LOGIN_MUTATION = /* GraphQL */ `
   mutation Login($login: String!, $password: String!, $companyId: Int) {
     login(input: { login: $login, password: $password, company_id: $companyId }) {

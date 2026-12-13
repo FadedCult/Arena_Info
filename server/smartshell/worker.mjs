@@ -1,6 +1,6 @@
 import { createGraphQLClient, SmartShellAuthError } from "./graphql-client.mjs";
 import { getOperation } from "./operations.mjs";
-import { CLUB_QUERY, HOSTS_QUERY, LOGIN_MUTATION, MY_CLUBS_QUERY } from "./queries.mjs";
+import { CLUB_QUERY, HOSTS_QUERY, LOGIN_MUTATION, MY_CLUBS_QUERY, USER_CLUBS_QUERY } from "./queries.mjs";
 
 let config = {
   endpoint: "https://owner.smartshell.gg/api/graphql",
@@ -71,6 +71,14 @@ function normalizeClub(raw) {
   };
 }
 
+function normalizePhone(value) {
+  const raw = String(value || "").trim();
+  if (raw.includes("@")) return raw;
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("8")) return `7${digits.slice(1)}`;
+  return digits || raw;
+}
+
 function normalizeHosts(raw) {
   return (Array.isArray(raw) ? raw : []).map((h) => ({
     id: Number(h.id),
@@ -92,6 +100,21 @@ function normalizeHosts(raw) {
   }));
 }
 
+async function fetchUserClubs(creds) {
+  const gqlClient = client || createClient();
+  const data = await gqlClient.request({
+    query: USER_CLUBS_QUERY,
+    operationName: "UserClubs",
+    variables: {
+      login: normalizePhone(creds.phone),
+      password: String(creds.password || ""),
+    },
+  });
+  return (Array.isArray(data.userClubs) ? data.userClubs : [])
+    .map((club) => Number(club?.id))
+    .filter(Number.isFinite);
+}
+
 async function login(creds = credentials, { persist = true } = {}) {
   if (!creds?.phone || !creds?.password) {
     status.authorized = false;
@@ -99,12 +122,19 @@ async function login(creds = credentials, { persist = true } = {}) {
     sendStatus();
     throw new Error(status.lastError);
   }
+  if (!config.clubId) {
+    const available = await fetchUserClubs(creds);
+    if (!available.length) {
+      throw new SmartShellAuthError("SmartShell не вернул доступные клубы. Проверьте телефон и пароль.");
+    }
+    config = { ...config, clubId: available[0] };
+  }
   const gql = client || createClient();
   const data = await gql.request({
     query: LOGIN_MUTATION,
     operationName: "Login",
     variables: {
-      login: String(creds.phone).trim(),
+      login: normalizePhone(creds.phone),
       password: String(creds.password),
       companyId: config.clubId ? Number(config.clubId) : null,
     },
@@ -211,10 +241,23 @@ function schedule() {
 async function testConnection({ phone, password, clubId }) {
   const old = { config: { ...config }, credentials: { ...credentials }, tokens, client, status: { ...status } };
   try {
-    config = { ...config, clubId: clubId ? Number(clubId) : config.clubId };
     credentials = { phone: String(phone || "").trim(), password: String(password || "") };
     tokens = null;
     client = createClient();
+
+    const available = await fetchUserClubs(credentials);
+    if (!available.length) {
+      throw new SmartShellAuthError("SmartShell не вернул доступные клубы. Проверьте телефон и пароль.");
+    }
+
+    const requested = clubId ? Number(clubId) : config.clubId ? Number(config.clubId) : null;
+    if (requested && !available.includes(requested)) {
+      throw new SmartShellAuthError(
+        `Club ID ${requested} не найден. Доступные клубы: ${available.join(", ")}.`,
+      );
+    }
+
+    config = { ...config, clubId: requested || available[0] };
     await login(credentials, { persist: false });
     const data = await gql(HOSTS_QUERY, {}, { operationName: "HostsOverview" });
     const hosts = normalizeHosts(data.hostsOverview);

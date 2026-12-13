@@ -45,7 +45,12 @@ export function createGraphQLClient({ endpoint, logger = null, maxPerMinute = 18
       } catch {
         body = { raw: text.slice(0, 500) };
       }
-      if (res.status === 401 || res.status === 403) throw new SmartShellAuthError("SmartShell отклонил токен", body);
+      if (res.status === 401 || res.status === 403) {
+        throw new SmartShellAuthError(
+          `SmartShell отклонил токен${operationName ? ` (${operationName})` : ""}`,
+          body,
+        );
+      }
       if (res.status === 429) {
         throw new SmartShellError("SmartShell: превышен лимит запросов", {
           code: "SMARTSHELL_RATE_LIMIT",
