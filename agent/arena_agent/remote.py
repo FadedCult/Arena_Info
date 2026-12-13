@@ -138,17 +138,25 @@ class ScreenStreamer:
         pyautogui.FAILSAFE = False
         kind = event.get("kind")
         try:
+            size = pyautogui.size()
+            before = pyautogui.position()
             if kind == "mouse_move":
                 x, y = self._point(event)
                 pyautogui.moveTo(x, y, duration=0)
+                now = time.monotonic()
+                if now - getattr(self, "_last_move_log", 0) >= 1.0:
+                    self._last_move_log = now
+                    self._logger("info", f"PyAutoGUI mouse_move -> {x},{y}; screen={size}; cursor={pyautogui.position()}")
             elif kind == "mouse_button":
                 button = event.get("button") or "left"
                 if event.get("action") == "up":
                     pyautogui.mouseUp(button=button)
                 else:
                     pyautogui.mouseDown(button=button)
+                self._logger("info", f"PyAutoGUI mouse_button {button} {event.get('action') or 'down'}; cursor={pyautogui.position()}")
             elif kind == "wheel":
                 pyautogui.scroll(int(event.get("deltaY") or 0))
+                self._logger("info", f"PyAutoGUI wheel {event.get('deltaY')}; cursor={pyautogui.position()}")
             elif kind == "key":
                 key = translate_key(event.get("key", ""), event.get("code", ""))
                 if not key:
@@ -160,15 +168,21 @@ class ScreenStreamer:
                     pyautogui.keyUp(key)
                 else:
                     pyautogui.press(key)
+                self._logger("info", f"PyAutoGUI key {key} {action}; cursor={pyautogui.position()}")
             elif kind == "text":
                 pyautogui.write(str(event.get("text") or ""), interval=0.01)
+                self._logger("info", f"PyAutoGUI text ({len(str(event.get('text') or ''))} chars); cursor={pyautogui.position()}")
             elif kind == "hotkey":
                 keys = [translate_key(k, "") for k in event.get("keys") or []]
                 keys = [k for k in keys if k]
                 if keys:
                     pyautogui.hotkey(*keys)
+                self._logger("info", f"PyAutoGUI hotkey {keys}; cursor={pyautogui.position()}")
             else:
                 return {"ok": False, "error": f"Неизвестный тип ввода: {kind}"}
+            after = pyautogui.position()
+            if before != after and kind != "mouse_move":
+                self._logger("info", f"PyAutoGUI cursor {before} -> {after}")
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
