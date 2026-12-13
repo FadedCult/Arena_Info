@@ -185,7 +185,8 @@ internal static class Snapshot
     }
 
     private static int GpuHotspotScore(string name) =>
-        name.Contains("Hotspot", StringComparison.OrdinalIgnoreCase) ? 100 : 0;
+        name.Contains("Hotspot", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase) ? 100 : 0;
 
     private static int GpuLoadScore(string name)
     {

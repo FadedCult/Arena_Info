@@ -188,7 +188,7 @@ SmartShell — необязательный модуль:
 
 ## Датчики LibreHardwareMonitor
 
-В каталоге `sensors/ArenaSensors` находится небольшой .NET-помощник, который использует `LibreHardwareMonitorLib 0.9.7-pre700` — ту же библиотеку, что и старый `RemMon.exe`. Он запускается агентом как дочерний процесс и отдаёт JSON с:
+В каталоге `sensors/ArenaSensors` находится небольшой .NET-помощник, который использует `LibreHardwareMonitorLib 0.9.7-pre794` — ту же библиотеку, что и старый `RemMon.exe`. Он запускается агентом как дочерний процесс и отдаёт JSON с:
 
 - названием CPU и GPU;
 - температурой CPU, GPU и GPU hotspot;
